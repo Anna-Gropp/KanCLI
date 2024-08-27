@@ -5,9 +5,8 @@ import de.thws.fiw.backendsystems.application.port.out.ReadUniversityByIdPort;
 import de.thws.fiw.backendsystems.domain.University;
 import de.thws.fiw.backendsystems.domain.UniversityId;
 import de.thws.fiw.backendsystems.domain.UniversityResult;
-import jakarta.enterprise.context.ApplicationScoped;
 
-@ApplicationScoped
+//@ApplicationScoped
 public class PersistenceInMemoryAdapter implements PersistUniversityPort, ReadUniversityByIdPort
 {
 	private UniversityInMemoryStorage storage;

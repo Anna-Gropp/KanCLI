@@ -1,9 +1,17 @@
 package de.thws.fiw.backendsystems.adapter.in.api.models;
 
+import jakarta.validation.constraints.NotBlank;
+
 public class UniversityModel extends AbstractModel {
+    @NotBlank
     private String universityName;
+
+    @NotBlank
     private String universityCity;
+
+    @NotBlank(message = "Country must not be blank")
     private String universityCountry;
+
     private Link selfLink;
 
     public UniversityModel() {

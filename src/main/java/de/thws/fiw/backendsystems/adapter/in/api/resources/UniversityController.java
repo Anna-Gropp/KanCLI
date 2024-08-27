@@ -6,87 +6,108 @@ import de.thws.fiw.backendsystems.domain.University;
 import de.thws.fiw.backendsystems.domain.UniversityId;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import jakarta.inject.Inject;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.Positive;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 
-@Path("universities")
+import java.util.Set;
+
+@Path( "universities" )
 public class UniversityController
 {
-    @Inject
-    UniversityService universityService;
+	@Inject
+	UniversityService universityService;
 
-    @Inject
-    UriInfo uriInfo;
+	@Inject
+	UriInfo uriInfo;
 
-    @GET
-    @Produces({"application/xml", "application/json"})
-    public Response getAllUniversities(
-            @DefaultValue ("") @QueryParam("q") String query,
-            @DefaultValue("0") @QueryParam("offset") long offset,
-            @DefaultValue("20") @QueryParam("size") long size
-    ) {
-        return null;
-    }
+	@Inject
+	Validator validator;
 
-    @Path("{id}")
-    @GET
-    public Response getById( @PathParam("id") long id ) {
-        final var requestedId = new UniversityId( id );
-        final var result = this.universityService.loadUniversityById( requestedId );
-        if( result.isEmpty() )
-        {
-            return Response.status( 404 ).build();
-        }
-        else
-        {
-            final var university = toApiModel( result.getResult() );
-            return Response.ok( university ).build( );
-        }
-    }
+	@GET
+	@Produces( { "application/xml", "application/json" } )
+	public Response getAllUniversities(
+		@DefaultValue( "" ) @QueryParam( "q" ) String query,
+		@DefaultValue( "0" ) @QueryParam( "offset" ) long offset,
+		@DefaultValue( "20" ) @QueryParam( "size" ) long size
+	)
+	{
+		return null;
+	}
 
-    @POST
-    @Consumes({"application/xml", "application/json"})
-    public Response createUniversity( UniversityModel model ) {
-        final var university = toDomainModel( model );
-        this.universityService.create(university);
-        return Response.status(HttpResponseStatus.CREATED.code()).build();
-    }
+	@Path( "{id}" )
+	@GET
+	public Response getById( @Positive @PathParam( "id" ) long id )
+	{
+		final var requestedId = new UniversityId( id );
+		final var result = this.universityService.loadUniversityById( requestedId );
+		if ( result.isEmpty( ) )
+		{
+			return Response.status( 404 ).build( );
+		}
+		else
+		{
+			final var university = toApiModel( result.getResult( ) );
+			return Response.ok( university ).build( );
+		}
+	}
 
-    @PUT
-    @Path("{id}")
-    @Consumes({"application/xml", "application/json"})
-    public Response updateUniversity( @PathParam("id") long id, UniversityModel model ) {
-        return null;
-    }
+	@POST
+	@Consumes( { "application/xml", "application/json" } )
+	public Response createUniversity( UniversityModel model )
+	{
+		Set<ConstraintViolation<UniversityModel>> violations = validator.validate( model );
+		if ( violations.isEmpty( ) )
+		{
+			final var university = toDomainModel( model );
+			this.universityService.create( university );
+			return Response.status( HttpResponseStatus.CREATED.code( ) ).build( );
+		}
+		else
+		{
+			return Response.status( 400 ).entity( "" ).build( );
+		}
+	}
 
-    @DELETE
-    @Path("{id}")
-    public Response deleteUniversity( @PathParam("id") long id ) {
-        return null;
-    }
+	@PUT
+	@Path( "{id}" )
+	@Consumes( { "application/xml", "application/json" } )
+	public Response updateUniversity( @PathParam( "id" ) long id, UniversityModel model )
+	{
+		return null;
+	}
 
-    private UniversityModel toApiModel( University university )
-    {
-        final var returnValue = new UniversityModel();
+	@DELETE
+	@Path( "{id}" )
+	public Response deleteUniversity( @PathParam( "id" ) long id )
+	{
+		return null;
+	}
 
-        returnValue.setId( university.getId().getId() );
-        returnValue.setUniversityName( university.getUniversityName( ) );
-        returnValue.setUniversityCity( university.getUniversityCity( ) );
-        returnValue.setUniversityCountry( university.getUniversityCountry( ) );
+	private UniversityModel toApiModel( University university )
+	{
+		final var returnValue = new UniversityModel( );
 
-        return returnValue;
-    }
+		returnValue.setId( university.getId( ).getId( ) );
+		returnValue.setUniversityName( university.getUniversityName( ) );
+		returnValue.setUniversityCity( university.getUniversityCity( ) );
+		returnValue.setUniversityCountry( university.getUniversityCountry( ) );
 
-    private University toDomainModel( UniversityModel universityModel )
-    {
-        final var returnValue = new University();
+		return returnValue;
+	}
 
-        returnValue.getId().setId( universityModel.getId() );
-        returnValue.setUniversityName( universityModel.getUniversityName( ) );
-        returnValue.setUniversityCity( universityModel.getUniversityCity( ) );
-        returnValue.setUniversityCountry( universityModel.getUniversityCountry( ) );
+	private University toDomainModel( UniversityModel universityModel )
+	{
+		final var returnValue = new University( );
 
-        return returnValue;
-    }
+		returnValue.getId( ).setId( universityModel.getId( ) );
+		returnValue.setUniversityName( universityModel.getUniversityName( ) );
+		returnValue.setUniversityCity( universityModel.getUniversityCity( ) );
+		returnValue.setUniversityCountry( universityModel.getUniversityCountry( ) );
+
+		return returnValue;
+	}
 }

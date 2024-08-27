@@ -40,7 +40,7 @@ public class UniversityService implements CreateUniversityUseCase, LoadUniversit
 	}
 
 	@PostConstruct
-	private void populate( )
+	public void populate( )
 	{
 		IntStream.range( 0, 100 ).forEach( _ -> createModel( ) );
 	}

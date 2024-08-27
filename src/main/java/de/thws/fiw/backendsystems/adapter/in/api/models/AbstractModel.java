@@ -16,8 +16,8 @@
 
 package de.thws.fiw.backendsystems.adapter.in.api.models;
 
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.PositiveOrZero;
 
 import java.io.Serializable;
 
@@ -30,11 +30,13 @@ public abstract class AbstractModel implements Serializable, Cloneable {
     /**
      * A unique identifier for the model object
      */
+    @PositiveOrZero
     protected long id;
 
     /**
      * The id of the primary resource the model is related to, when the model is being used as a sub-resource
      */
+    @PositiveOrZero
     private long primaryId;
 
     public long getId() {

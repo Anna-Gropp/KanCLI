@@ -6,12 +6,10 @@ import de.thws.fiw.backendsystems.domain.results.CollectionModelResult;
 import de.thws.fiw.backendsystems.domain.results.NoContentResult;
 import de.thws.fiw.backendsystems.domain.results.SingleModelResult;
 import de.thws.fiw.backendsystems.oldstuff.database.dao.UniversityDAO;
-import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
-@ApplicationScoped
 public class UniversityDaoImpl implements UniversityDAO {
     @Inject
     EntityManager entityManager;
