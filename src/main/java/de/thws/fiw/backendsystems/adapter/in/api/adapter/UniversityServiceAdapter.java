@@ -2,12 +2,11 @@ package de.thws.fiw.backendsystems.adapter.in.api.adapter;
 
 import de.thws.fiw.backendsystems.adapter.in.api.models.UniversityModel;
 import de.thws.fiw.backendsystems.adapter.in.api.results.CollectionUniversityModelResult;
+import de.thws.fiw.backendsystems.adapter.in.api.results.NoContentResult;
 import de.thws.fiw.backendsystems.adapter.in.api.results.SingleUniversityModelResult;
 import de.thws.fiw.backendsystems.application.domain.models.University;
 import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
-import de.thws.fiw.backendsystems.application.port.in.CreateUniversityUseCase;
-import de.thws.fiw.backendsystems.application.port.in.LoadAllUniversitiesUseCase;
-import de.thws.fiw.backendsystems.application.port.in.LoadUniversityByIdUseCase;
+import de.thws.fiw.backendsystems.application.port.in.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -23,6 +22,10 @@ public class UniversityServiceAdapter
 	@Inject private LoadUniversityByIdUseCase loadUniversityByIdUseCase;
 
 	@Inject private LoadAllUniversitiesUseCase loadAllUniversitiesUseCase;
+
+	@Inject private DeleteUniversityUseCase deleteUniversityUseCase;
+
+	@Inject private UpdateUniversityUseCase updateUniversityUseCase;
 
 	public SingleUniversityModelResult getUniversityById( long id )
 	{
@@ -42,9 +45,37 @@ public class UniversityServiceAdapter
 	public SingleUniversityModelResult createNewUniversity( UniversityModel universityModel )
 	{
 		final var uni = toDomainModel( universityModel );
-		this.createUniversityUseCase.create( uni );
+		final var result = this.createUniversityUseCase.create( uni );
 		return new SingleUniversityModelResult( toApiModel( uni ) );
 	}
+
+	public NoContentResult deleteUniversity( long id )
+	{
+		final var returnValue = new NoContentResult();
+		final var result = this.deleteUniversityUseCase.deleteUniversityById( new UniversityId( id ) );
+
+		if( result.hasError() )
+		{
+			returnValue.setError();
+		}
+
+		return returnValue;
+	}
+
+	public NoContentResult updateUniversity( UniversityModel universityModel )
+	{
+		final var returnValue = new NoContentResult();
+		final var uni = toDomainModel( universityModel );
+		final var result = this.updateUniversityUseCase.updateUniversity( uni );
+
+		if( result.hasError() )
+		{
+			returnValue.setError();
+		}
+
+		return returnValue;
+	}
+
 
 	private List<UniversityModel> toApiModels( List<University> universities )
 	{

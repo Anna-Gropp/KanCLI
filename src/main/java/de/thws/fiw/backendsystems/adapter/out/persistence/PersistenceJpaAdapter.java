@@ -2,11 +2,10 @@ package de.thws.fiw.backendsystems.adapter.out.persistence;
 
 import de.thws.fiw.backendsystems.application.domain.models.University;
 import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
+import de.thws.fiw.backendsystems.application.domain.results.NoContentResult;
 import de.thws.fiw.backendsystems.application.domain.results.UniversitiesResult;
 import de.thws.fiw.backendsystems.application.domain.results.UniversityResult;
-import de.thws.fiw.backendsystems.application.port.out.PersistUniversityPort;
-import de.thws.fiw.backendsystems.application.port.out.ReadAllUniversitiesPort;
-import de.thws.fiw.backendsystems.application.port.out.ReadUniversityByIdPort;
+import de.thws.fiw.backendsystems.application.port.out.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -17,53 +16,52 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 @ApplicationScoped
-public class PersistenceJpaAdapter implements PersistUniversityPort, ReadUniversityByIdPort, ReadAllUniversitiesPort
+public class PersistenceJpaAdapter implements PersistUniversityPort, ReadUniversityByIdPort, ReadAllUniversitiesPort,
+	UpdateUniversityPort, DeleteUniversityPort
 {
 	@Inject
 	private EntityManager entityManager;
 
 	@Transactional
-	@Override public void persistUniversity( University university )
+	@Override public NoContentResult persistUniversity( University university )
 	{
 		final var databaseModel = toEntity( university );
 		this.entityManager.persist( databaseModel );
 		university.setId( new UniversityId( databaseModel.getId( ) ) );
+		return new NoContentResult();
 	}
 
 	@Override public UniversityResult readUniversityById( UniversityId id )
 	{
-		try
-		{
-			return Optional.ofNullable( this.entityManager.find( UniversityJpaEntity.class, id.getId( ) ) )
-						   .map( r -> new UniversityResult( toDomainModel( r ) ) )
-						   .orElseGet( UniversityResult::new );
-		}
-		catch ( IllegalArgumentException e )
-		{
-			e.printStackTrace( );
-			return new UniversityResult( );
-		}
+		return Optional.ofNullable( this.entityManager.find( UniversityJpaEntity.class, id.getId( ) ) )
+					   .map( r -> new UniversityResult( toDomainModel( r ) ) )
+					   .orElseGet( UniversityResult::new );
 	}
 
 	@Override public UniversitiesResult loadAllUniversities( )
 	{
-		try
-		{
-			final var criteriaBuilder = entityManager.getCriteriaBuilder( );
-			final var criteriaQuery = criteriaBuilder.createQuery( UniversityJpaEntity.class );
-			final var root = criteriaQuery.from( UniversityJpaEntity.class );
-			criteriaQuery.select( root );
+		final var criteriaBuilder = entityManager.getCriteriaBuilder( );
+		final var criteriaQuery = criteriaBuilder.createQuery( UniversityJpaEntity.class );
+		final var root = criteriaQuery.from( UniversityJpaEntity.class );
+		criteriaQuery.select( root );
 
-			final var resultList = this.entityManager.createQuery( criteriaQuery ).getResultList( );
-			final var domainList = toDomainModels( resultList );
+		final var resultList = this.entityManager.createQuery( criteriaQuery ).getResultList( );
+		final var domainList = toDomainModels( resultList );
 
-			return new UniversitiesResult( domainList );
-		}
-		catch ( IllegalArgumentException e )
-		{
-			e.printStackTrace( );
-			return new UniversitiesResult( );
-		}
+		return new UniversitiesResult( domainList );
+	}
+
+	@Transactional
+	@Override public void deleteUniversity( University university )
+	{
+		final var universityEntity = this.entityManager.find( UniversityJpaEntity.class, university.getId( ).getId() );
+		this.entityManager.remove( universityEntity );
+	}
+
+	@Transactional
+	@Override public void updateUniversity( University university )
+	{
+		this.entityManager.merge( university );
 	}
 
 	private UniversityJpaEntity toEntity( University university )

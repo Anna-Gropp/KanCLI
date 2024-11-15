@@ -5,14 +5,12 @@ import de.thws.fiw.backendsystems.adapter.in.api.models.AbstractModel;
 import de.thws.fiw.backendsystems.adapter.in.api.models.UniversityModel;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import jakarta.inject.Inject;
-import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Positive;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
 
 import java.util.List;
-import java.util.Set;
 
 @Path( "universities" )
 public class UniversityController
@@ -37,9 +35,18 @@ public class UniversityController
 		@DefaultValue( "20" ) @QueryParam( "size" ) long size
 	)
 	{
-		final var result = this.universityServiceAdapter.getAllUniversities( ).getResult();
-		defineSelfLinks( result );
-		return Response.ok( result ).build( );
+		final var result = this.universityServiceAdapter.getAllUniversities( );
+
+		if( result.hasError() )
+		{
+			return Response.status( HttpResponseStatus.INTERNAL_SERVER_ERROR.code( ) ).build();
+		}
+		else
+		{
+			final var resultList = result.getResult();
+			defineSelfLinks( resultList );
+			return Response.status( HttpResponseStatus.OK.code( ) ).entity( resultList ).build();
+		}
 	}
 
 	@Path( "{id}" )
@@ -49,7 +56,11 @@ public class UniversityController
 	{
 		final var result = this.universityServiceAdapter.getUniversityById( id );
 
-		if ( result.isEmpty( ) )
+		if( result.hasError() )
+		{
+			return Response.status( HttpResponseStatus.INTERNAL_SERVER_ERROR.code( ) ).build( );
+		}
+		else if ( result.isEmpty( ) )
 		{
 			return Response.status( HttpResponseStatus.NOT_FOUND.code( ) ).build( );
 		}
@@ -65,13 +76,21 @@ public class UniversityController
 	@Consumes( { "application/xml", "application/json" } )
 	public Response createUniversity( UniversityModel model )
 	{
-		Set<ConstraintViolation<UniversityModel>> violations = validator.validate( model );
+		final var violations = validator.validate( model );
 		if ( violations.isEmpty( ) )
 		{
-			final var newUniversity = this.universityServiceAdapter.createNewUniversity( model );
-			return Response.status( HttpResponseStatus.CREATED.code( ) )
-						   .header( "Location", createLocationHeader( newUniversity.getResult( ) ) )
-						   .build( );
+			final var result = this.universityServiceAdapter.createNewUniversity( model );
+
+			if( result.hasError( ) )
+			{
+				return Response.status( HttpResponseStatus.INTERNAL_SERVER_ERROR.code( ) ).build( );
+			}
+			else
+			{
+				return Response.status( HttpResponseStatus.CREATED.code( ) )
+							   .header( "Location", createLocationHeader( result.getResult( ) ) )
+							   .build( );
+			}
 		}
 		else
 		{
@@ -82,16 +101,34 @@ public class UniversityController
 	@PUT
 	@Path( "{id}" )
 	@Consumes( { "application/xml", "application/json" } )
-	public Response updateUniversity( @PathParam( "id" ) long id, UniversityModel model )
+	public Response updateUniversity( @Positive @PathParam( "id" ) long id, UniversityModel model )
 	{
-		return null;
+		final var violations = validator.validate( model );
+		if ( violations.isEmpty( ) )
+		{
+			final var result = this.universityServiceAdapter.updateUniversity( model );
+
+			if( result.hasError( ) )
+			{
+				return Response.status( HttpResponseStatus.INTERNAL_SERVER_ERROR.code( ) ).build( );
+			}
+			else
+			{
+				return Response.status( HttpResponseStatus.NO_CONTENT.code( ) ).build( );
+			}
+		}
+		else
+		{
+			return Response.status( 400 ).entity( "" ).build( );
+		}
 	}
 
 	@DELETE
 	@Path( "{id}" )
-	public Response deleteUniversity( @PathParam( "id" ) long id )
+	public Response deleteUniversity( @Positive @PathParam( "id" ) long id )
 	{
-		return null;
+		final var result = this.universityServiceAdapter.deleteUniversity( id );
+		return Response.status( HttpResponseStatus.NO_CONTENT.code( ) ).build();
 	}
 
 	private String createLocationHeader( AbstractModel model )
