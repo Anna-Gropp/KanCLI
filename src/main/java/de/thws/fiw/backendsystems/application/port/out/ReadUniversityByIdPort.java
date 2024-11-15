@@ -1,7 +1,7 @@
 package de.thws.fiw.backendsystems.application.port.out;
 
-import de.thws.fiw.backendsystems.domain.UniversityId;
-import de.thws.fiw.backendsystems.domain.UniversityResult;
+import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
+import de.thws.fiw.backendsystems.application.domain.results.UniversityResult;
 
 public interface ReadUniversityByIdPort
 {

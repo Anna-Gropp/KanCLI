@@ -25,52 +25,75 @@ import java.io.Serializable;
  * This class specifies the basic requirements, that a Model should fulfill to be
  * used as a resource or a sub-resource.
  */
-public abstract class AbstractModel implements Serializable, Cloneable {
+public abstract class AbstractModel implements Serializable, Cloneable
+{
 
-    /**
-     * A unique identifier for the model object
-     */
-    @PositiveOrZero
-    protected long id;
+	/**
+	 * A unique identifier for the model object
+	 */
+	@PositiveOrZero
+	protected long id;
 
-    /**
-     * The id of the primary resource the model is related to, when the model is being used as a sub-resource
-     */
-    @PositiveOrZero
-    private long primaryId;
+	/**
+	 * The id of the primary resource the model is related to, when the model is being used as a sub-resource
+	 */
+	@PositiveOrZero
+	private long primaryId;
 
-    public long getId() {
-        return this.id;
-    }
+	protected Link selfLink;
 
-    public void setId(final long id) {
-        this.id = id;
-    }
+	protected AbstractModel( )
+	{
+		this.selfLink = new Link( );
+	}
 
-    /**
-     * @return the {@link AbstractModel#primaryId} {@link Long}
-     */
-    @JsonIgnore
-    public long getPrimaryId() {
-        return primaryId;
-    }
+	public long getId( )
+	{
+		return this.id;
+	}
 
-    /**
-     * @param primaryId {@link Long} - the id of the primary resource, this model is related to
-     *                  Set the {@link AbstractModel#primaryId} to the provided value
-     */
-    @JsonIgnore
-    public void setPrimaryId(final long primaryId) {
-        this.primaryId = primaryId;
-    }
+	public void setId( final long id )
+	{
+		this.id = id;
+	}
 
-    /**
-     * Creates and returns a copy of the model
-     *
-     * @throws CloneNotSupportedException - if the model couldn't be cloned
-     */
-    @Override
-    public Object clone() throws CloneNotSupportedException {
-        return super.clone();
-    }
+	public Link getSelfLink( )
+	{
+		return selfLink;
+	}
+
+	public void setSelfLink( Link selfLink )
+	{
+		this.selfLink = selfLink;
+	}
+
+	/**
+	 * @return the {@link AbstractModel#primaryId} {@link Long}
+	 */
+	@JsonIgnore
+	public long getPrimaryId( )
+	{
+		return primaryId;
+	}
+
+	/**
+	 * @param primaryId {@link Long} - the id of the primary resource, this model is related to
+	 *                  Set the {@link AbstractModel#primaryId} to the provided value
+	 */
+	@JsonIgnore
+	public void setPrimaryId( final long primaryId )
+	{
+		this.primaryId = primaryId;
+	}
+
+	/**
+	 * Creates and returns a copy of the model
+	 *
+	 * @throws CloneNotSupportedException - if the model couldn't be cloned
+	 */
+	@Override
+	public Object clone( ) throws CloneNotSupportedException
+	{
+		return super.clone( );
+	}
 }
