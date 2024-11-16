@@ -11,87 +11,106 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-
 @ApplicationScoped
 public class PersistenceJpaAdapter implements PersistUniversityPort, ReadUniversityByIdPort, ReadAllUniversitiesPort,
 	UpdateUniversityPort, DeleteUniversityPort
 {
+	private Mapper mapper = new Mapper( );
+
 	@Inject
 	private EntityManager entityManager;
 
 	@Transactional
 	@Override public NoContentResult persistUniversity( University university )
 	{
-		final var databaseModel = toEntity( university );
-		this.entityManager.persist( databaseModel );
-		university.setId( new UniversityId( databaseModel.getId( ) ) );
-		return new NoContentResult();
+		final var returnValue = new NoContentResult( );
+
+		try
+		{
+			final var databaseModel = this.mapper.toEntity( university );
+			this.entityManager.persist( databaseModel );
+			university.setId( new UniversityId( databaseModel.getId( ) ) );
+		}
+		catch ( Exception e )
+		{
+			returnValue.setError( );
+		}
+
+		return returnValue;
 	}
 
 	@Override public UniversityResult readUniversityById( UniversityId id )
 	{
-		return Optional.ofNullable( this.entityManager.find( UniversityJpaEntity.class, id.getId( ) ) )
-					   .map( r -> new UniversityResult( toDomainModel( r ) ) )
-					   .orElseGet( UniversityResult::new );
+		var returnValue = new UniversityResult( );
+
+		try
+		{
+			final var requestedModel = this.entityManager.find( UniversityJpaEntity.class, id.getId( ) );
+			if ( requestedModel != null )
+			{
+				returnValue = new UniversityResult( this.mapper.toDomainModel( requestedModel ) );
+			}
+		}
+		catch ( Exception e )
+		{
+			returnValue.setError( );
+		}
+
+		return returnValue;
 	}
 
 	@Override public UniversitiesResult loadAllUniversities( )
 	{
-		final var criteriaBuilder = entityManager.getCriteriaBuilder( );
-		final var criteriaQuery = criteriaBuilder.createQuery( UniversityJpaEntity.class );
-		final var root = criteriaQuery.from( UniversityJpaEntity.class );
-		criteriaQuery.select( root );
+		try
+		{
+			final var criteriaBuilder = entityManager.getCriteriaBuilder( );
+			final var criteriaQuery = criteriaBuilder.createQuery( UniversityJpaEntity.class );
+			final var root = criteriaQuery.from( UniversityJpaEntity.class );
+			criteriaQuery.select( root );
 
-		final var resultList = this.entityManager.createQuery( criteriaQuery ).getResultList( );
-		final var domainList = toDomainModels( resultList );
+			final var resultList = this.entityManager.createQuery( criteriaQuery ).getResultList( );
+			final var domainList = this.mapper.toDomainModels( resultList );
 
-		return new UniversitiesResult( domainList );
+			return new UniversitiesResult( domainList );
+		}
+		catch( Exception e )
+		{
+			return new UniversitiesResult( );
+		}
 	}
 
 	@Transactional
-	@Override public void deleteUniversity( University university )
+	@Override public NoContentResult deleteUniversity( University university )
 	{
-		final var universityEntity = this.entityManager.find( UniversityJpaEntity.class, university.getId( ).getId() );
-		this.entityManager.remove( universityEntity );
-	}
+		var returnValue = new NoContentResult( );
 
-	@Transactional
-	@Override public void updateUniversity( University university )
-	{
-		final var databaseModel = toEntity( university );
-		this.entityManager.merge( databaseModel );
-	}
-
-	private UniversityJpaEntity toEntity( University university )
-	{
-		final var returnValue = new UniversityJpaEntity( );
-
-		returnValue.setId( university.getId( ).getId( ) );
-		returnValue.setUniversityName( university.getUniversityName( ) );
-		returnValue.setUniversityCity( university.getUniversityCity( ) );
-		returnValue.setUniversityCountry( university.getUniversityCountry( ) );
+		try
+		{
+			final var universityEntity = this.entityManager.find( UniversityJpaEntity.class, university.getId( ).getId( ) );
+			this.entityManager.remove( universityEntity );
+		} catch( Exception e )
+		{
+			returnValue.setError( );
+		}
 
 		return returnValue;
 	}
 
-	private List<University> toDomainModels( List<UniversityJpaEntity> resultList )
+	@Transactional
+	@Override public NoContentResult updateUniversity( University university )
 	{
-		return resultList.stream( ).map( this::toDomainModel ).collect( Collectors.toList( ) );
-	}
+		var returnValue = new NoContentResult( );
 
-	private University toDomainModel( UniversityJpaEntity university )
-	{
-		final var returnValue = new University( );
-
-		returnValue.getId( ).setId( university.getId( ) );
-		returnValue.setUniversityName( university.getUniversityName( ) );
-		returnValue.setUniversityCity( university.getUniversityCity( ) );
-		returnValue.setUniversityCountry( university.getUniversityCountry( ) );
+		try
+		{
+			final var databaseModel = this.mapper.toEntity( university );
+			this.entityManager.merge( databaseModel );
+		}
+		catch( Exception e )
+		{
+			returnValue.setError(  );
+		}
 
 		return returnValue;
 	}
-
 }
