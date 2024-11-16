@@ -1,12 +1,12 @@
 package de.thws.fiw.backendsystems.adapters.in.api.adapter;
 
+import de.thws.fiw.backendsystems.adapters.in.api.exceptions.IllegalUpdateException;
 import de.thws.fiw.backendsystems.adapters.in.api.models.UniversityDTO;
 import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
 import de.thws.fiw.backendsystems.application.domain.results.ErrorCodes;
 import de.thws.fiw.backendsystems.application.port.in.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 
@@ -104,7 +104,7 @@ public class UniversityServiceAdapter
 			}
 			if( domainResult.getErrorCode() == ErrorCodes.RESOURCE_ID_DOES_NOT_MATCH )
 			{
-				throw new BadRequestException( domainResult.getErrorMessage( ) );
+				throw new IllegalUpdateException( domainResult.getErrorMessage( ) );
 			}
 			else
 			{

@@ -39,7 +39,7 @@ public class UniversityWebController
 		final var requestedUniversities = this.universityServiceAdapter.getAllUniversities( ).getUniversityDTOs( );
 		addSelfLinksToUniversities( requestedUniversities );
 		return Response.status( HttpResponseStatus.OK.code( ) )
-					   .header( "X-total-number-of-universities", requestedUniversities.size( ) )
+					   .header( "X-Total-Count", requestedUniversities.size( ) )
 					   .entity( requestedUniversities ).build( );
 	}
 
