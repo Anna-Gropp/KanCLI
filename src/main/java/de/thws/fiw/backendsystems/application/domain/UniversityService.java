@@ -1,8 +1,8 @@
 package de.thws.fiw.backendsystems.application.domain;
 
-import com.github.javafaker.Faker;
 import de.thws.fiw.backendsystems.application.domain.models.University;
 import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
+import de.thws.fiw.backendsystems.application.domain.results.ErrorCodes;
 import de.thws.fiw.backendsystems.application.domain.results.NoContentResult;
 import de.thws.fiw.backendsystems.application.domain.results.UniversitiesResult;
 import de.thws.fiw.backendsystems.application.domain.results.UniversityResult;
@@ -19,7 +19,6 @@ public class UniversityService
 	implements CreateUniversityUseCase, LoadUniversityByIdUseCase, LoadAllUniversitiesUseCase,
 	UpdateUniversityUseCase, DeleteUniversityUseCase
 {
-	private final Faker faker = new Faker( );
 
 	@Inject
 	private PersistUniversityPort persistUniversityPort;
@@ -60,6 +59,10 @@ public class UniversityService
 		final var result = this.readUniversityByIdPort.readUniversityById( universityId );
 		final var returnValue = new NoContentResult();
 
+		if( result.isEmpty() )
+		{
+			returnValue.setError( ErrorCodes.RESOURCE_TO_DELETE_NOT_FOUND, "id " + universityId );
+		}
 		if( result.hasError() )
 		{
 			returnValue.setError();
@@ -72,27 +75,31 @@ public class UniversityService
 		return returnValue;
 	}
 
-	@Override public NoContentResult updateUniversity( University university )
+	@Override public NoContentResult updateUniversity( UniversityId universityId, University university )
 	{
-		this.updateUniversityPort.updateUniversity( university );
-		return new NoContentResult();
+		final var result = this.readUniversityByIdPort.readUniversityById( universityId );
+		final var returnValue = new NoContentResult();
+
+		if( result.isEmpty() )
+		{
+			returnValue.setError( ErrorCodes.RESOURCE_TO_UPDATE_NOT_FOUND, "path id: " + universityId.getId() );
+		}
+		else if( universityId.getId() != university.getId().getId() )
+		{
+			returnValue.setError( ErrorCodes.RESOURCE_ID_DOES_NOT_MATCH, "path id: " + universityId.getId() + ", resource id: " + university.getId().getId() );
+		}
+		else
+		{
+			this.updateUniversityPort.updateUniversity( university );
+		}
+
+		return returnValue;
 	}
 
 	@PostConstruct
 	public void populate( )
 	{
-		IntStream.range( 0, 100 ).forEach( _ -> createModel( ) );
-	}
-
-	private void createModel( )
-	{
-		final var model = new University( );
-		final var city = this.faker.address( ).city( );
-
-		model.setUniversityName( "Fachhochschule " + city );
-		model.setUniversityCity( city );
-		model.setUniversityCountry( this.faker.address( ).country( ) );
-
-		create( model );
+		final var faker = new UniversityDataFaker();
+		IntStream.range( 0, 100 ).mapToObj( _ -> faker.createModel( ) ).forEach( this::create );
 	}
 }

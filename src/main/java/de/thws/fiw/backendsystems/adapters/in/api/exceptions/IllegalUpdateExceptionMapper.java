@@ -1,4 +1,4 @@
-package de.thws.fiw.backendsystems.adapter.in.api.exceptions;
+package de.thws.fiw.backendsystems.adapters.in.api.exceptions;
 
 import io.netty.handler.codec.http.HttpResponseStatus;
 import jakarta.ws.rs.core.Response;

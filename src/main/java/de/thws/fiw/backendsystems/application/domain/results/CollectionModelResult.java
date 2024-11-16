@@ -16,7 +16,7 @@
 
 package de.thws.fiw.backendsystems.application.domain.results;
 
-import de.thws.fiw.backendsystems.adapter.in.api.models.AbstractModel;
+import de.thws.fiw.backendsystems.adapters.in.api.models.AbstractDataTransferObject;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -24,7 +24,7 @@ import java.util.List;
 /**
  * This class extends {@link AbstractResult} and represents a result, which
  * contains a collection of models of
- * type {@link AbstractModel}
+ * type {@link AbstractDataTransferObject}
  *
  * @see SingleModelResult
  * @see NoContentResult
@@ -32,7 +32,7 @@ import java.util.List;
 public class CollectionModelResult<T> extends AbstractResult {
 
   /**
-   * a collection of the found resources, that descend from {@link AbstractModel}
+   * a collection of the found resources, that descend from {@link AbstractDataTransferObject}
    * in the database
    */
   protected List<T> result;

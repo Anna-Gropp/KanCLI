@@ -104,4 +104,13 @@ public abstract class AbstractResult {
     this.errorMessage = errorMessage;
   }
 
+  public int getErrorCode( )
+  {
+    return errorCode;
+  }
+
+  public String getErrorMessage( )
+  {
+    return errorMessage;
+  }
 }

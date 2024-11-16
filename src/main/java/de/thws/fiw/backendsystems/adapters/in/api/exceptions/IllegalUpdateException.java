@@ -1,4 +1,4 @@
-package de.thws.fiw.backendsystems.adapter.in.api.exceptions;
+package de.thws.fiw.backendsystems.adapters.in.api.exceptions;
 
 public class IllegalUpdateException extends RuntimeException {
     public IllegalUpdateException(String message) {

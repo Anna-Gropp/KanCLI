@@ -1,19 +1,19 @@
-package de.thws.fiw.backendsystems.adapter.in.api.models;
+package de.thws.fiw.backendsystems.adapters.in.api.models;
 
 import jakarta.validation.constraints.NotBlank;
 
-public class UniversityModel extends AbstractModel
+public class UniversityDTO extends AbstractDataTransferObject
 {
-	@NotBlank
+	@NotBlank( message = "University name must not be blank")
 	private String universityName;
 
-	@NotBlank
+	@NotBlank( message = "City must not be blank")
 	private String universityCity;
 
 	@NotBlank( message = "Country must not be blank" )
 	private String universityCountry;
 
-	public UniversityModel( )
+	public UniversityDTO( )
 	{
 		super( );
 	}

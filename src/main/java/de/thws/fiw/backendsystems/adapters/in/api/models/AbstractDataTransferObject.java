@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.thws.fiw.backendsystems.adapter.in.api.models;
+package de.thws.fiw.backendsystems.adapters.in.api.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -25,7 +25,7 @@ import java.io.Serializable;
  * This class specifies the basic requirements, that a Model should fulfill to be
  * used as a resource or a sub-resource.
  */
-public abstract class AbstractModel implements Serializable, Cloneable
+public abstract class AbstractDataTransferObject implements Serializable, Cloneable
 {
 
 	/**
@@ -42,7 +42,7 @@ public abstract class AbstractModel implements Serializable, Cloneable
 
 	protected Link selfLink;
 
-	protected AbstractModel( )
+	protected AbstractDataTransferObject( )
 	{
 		this.selfLink = new Link( );
 	}
@@ -68,7 +68,7 @@ public abstract class AbstractModel implements Serializable, Cloneable
 	}
 
 	/**
-	 * @return the {@link AbstractModel#primaryId} {@link Long}
+	 * @return the {@link AbstractDataTransferObject#primaryId} {@link Long}
 	 */
 	@JsonIgnore
 	public long getPrimaryId( )
@@ -78,7 +78,7 @@ public abstract class AbstractModel implements Serializable, Cloneable
 
 	/**
 	 * @param primaryId {@link Long} - the id of the primary resource, this model is related to
-	 *                  Set the {@link AbstractModel#primaryId} to the provided value
+	 *                  Set the {@link AbstractDataTransferObject#primaryId} to the provided value
 	 */
 	@JsonIgnore
 	public void setPrimaryId( final long primaryId )

@@ -1,4 +1,4 @@
-package de.thws.fiw.backendsystems.adapter.out.persistence;
+package de.thws.fiw.backendsystems.adapters.out.persistence;
 
 import de.thws.fiw.backendsystems.application.domain.models.University;
 import de.thws.fiw.backendsystems.application.domain.models.UniversityId;
@@ -61,7 +61,8 @@ public class PersistenceJpaAdapter implements PersistUniversityPort, ReadUnivers
 	@Transactional
 	@Override public void updateUniversity( University university )
 	{
-		this.entityManager.merge( university );
+		final var databaseModel = toEntity( university );
+		this.entityManager.merge( databaseModel );
 	}
 
 	private UniversityJpaEntity toEntity( University university )

@@ -16,12 +16,12 @@
 
 package de.thws.fiw.backendsystems.application.domain.results;
 
-import de.thws.fiw.backendsystems.adapter.in.api.models.AbstractModel;
+import de.thws.fiw.backendsystems.adapters.in.api.models.AbstractDataTransferObject;
 
 /**
  * This class extends the {@link AbstractResult} and represents a result which
  * contains only one
- * instance of {@link AbstractModel}
+ * instance of {@link AbstractDataTransferObject}
  *
  * @see CollectionModelResult
  * @see NoContentResult
@@ -29,12 +29,12 @@ import de.thws.fiw.backendsystems.adapter.in.api.models.AbstractModel;
 public class SingleModelResult<T> extends AbstractResult {
 
   /**
-   * an instance of {@link AbstractModel} to be returned within the response
+   * an instance of {@link AbstractDataTransferObject} to be returned within the response
    */
   protected T result;
 
   /**
-   * Defines whether the searched instance of {@link AbstractModel} was found in
+   * Defines whether the searched instance of {@link AbstractDataTransferObject} was found in
    * the database
    */
   protected boolean found;

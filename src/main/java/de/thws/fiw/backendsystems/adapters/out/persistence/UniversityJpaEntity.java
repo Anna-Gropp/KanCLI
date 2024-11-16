@@ -1,4 +1,4 @@
-package de.thws.fiw.backendsystems.adapter.out.persistence;
+package de.thws.fiw.backendsystems.adapters.out.persistence;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

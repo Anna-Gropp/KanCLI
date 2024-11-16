@@ -1,4 +1,4 @@
-package de.thws.fiw.backendsystems.adapter.in.api.models;
+package de.thws.fiw.backendsystems.adapters.in.api.models;
 
 /**
  * The {@link Link} class represents a hypermedia link. It encapsulates the href, rel,
