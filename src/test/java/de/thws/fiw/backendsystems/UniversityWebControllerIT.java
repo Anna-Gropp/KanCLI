@@ -1,13 +1,21 @@
 package de.thws.fiw.backendsystems;
 
 import io.quarkus.test.junit.QuarkusIntegrationTest;
+import io.restassured.RestAssured;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static io.restassured.RestAssured.given;
 
 @QuarkusIntegrationTest
-class UniversityWebControllerIT extends UniversityWebControllerTest
+class UniversityWebControllerIT
 {
+	@BeforeAll
+	public static void setup( )
+	{
+		RestAssured.baseURI = "http://localhost:8080";
+	}
+
 	@Test
 	void testUniversitiesEndpoint( )
 	{

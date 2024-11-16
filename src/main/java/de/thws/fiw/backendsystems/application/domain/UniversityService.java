@@ -11,6 +11,8 @@ import de.thws.fiw.backendsystems.application.port.out.*;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.stream.IntStream;
 
@@ -19,6 +21,7 @@ public class UniversityService
 	implements CreateUniversityUseCase, LoadUniversityByIdUseCase, LoadAllUniversitiesUseCase,
 	UpdateUniversityUseCase, DeleteUniversityUseCase
 {
+	private static final Logger LOG = LoggerFactory.getLogger( UniversityService.class );
 
 	@Inject
 	private PersistUniversityPort persistUniversityPort;
@@ -51,6 +54,7 @@ public class UniversityService
 
 	@Override public UniversitiesResult loadAllUniversities( )
 	{
+		LOG.info( "Loading all universities" );
 		return this.readAllUniversitiesPort.loadAllUniversities( );
 	}
 
