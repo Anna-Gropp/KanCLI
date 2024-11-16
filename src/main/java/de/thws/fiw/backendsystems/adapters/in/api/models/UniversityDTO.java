@@ -1,7 +1,9 @@
 package de.thws.fiw.backendsystems.adapters.in.api.models;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.xml.bind.annotation.XmlRootElement;
 
+@XmlRootElement( name = "university" )
 public class UniversityDTO extends AbstractDataTransferObject
 {
 	@NotBlank( message = "University name must not be blank")

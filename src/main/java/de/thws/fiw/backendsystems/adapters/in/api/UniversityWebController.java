@@ -29,7 +29,7 @@ public class UniversityWebController
 	private HttpHeaders httpHeaders;
 
 	@GET
-	@Produces( { "application/xml", "application/json" } )
+	@Produces( { MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML } )
 	public Response getAllUniversities(
 		@DefaultValue( "" ) @QueryParam( "q" ) String query,
 		@PositiveOrZero @DefaultValue( "0" ) @QueryParam( "offset" ) long offset,
@@ -45,7 +45,7 @@ public class UniversityWebController
 
 	@Path( "{id}" )
 	@GET
-	@Produces( { "application/xml", "application/json" } )
+	@Produces( { MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML } )
 	public Response getById( @Positive @PathParam( "id" ) long id )
 	{
 		final var requestedUniversity = this.universityServiceAdapter.getUniversityById( id ).getUniversityDTO( );
@@ -54,7 +54,7 @@ public class UniversityWebController
 	}
 
 	@POST
-	@Consumes( { "application/xml", "application/json" } )
+	@Consumes( { MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML } )
 	public Response createUniversity( @Valid UniversityDTO model )
 	{
 		final var result = this.universityServiceAdapter.createNewUniversity( model );
@@ -65,7 +65,7 @@ public class UniversityWebController
 
 	@PUT
 	@Path( "{id}" )
-	@Consumes( { "application/xml", "application/json" } )
+	@Consumes( { MediaType.APPLICATION_JSON, MediaType.APPLICATION_XML } )
 	public Response updateUniversity( @Positive @PathParam( "id" ) long id, @Valid UniversityDTO model )
 	{
 		this.universityServiceAdapter.updateUniversity( id, model );
