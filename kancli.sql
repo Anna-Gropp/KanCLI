@@ -68,7 +68,7 @@ CREATE TABLE project_user (
 		ON DELETE CASCADE,
 	FOREIGN KEY (user_id)
 		REFERENCES user(id)
-		ON DELETE CASCADE,
+		ON DELETE CASCADE
 );
 
 CREATE TABLE task (
@@ -86,17 +86,17 @@ CREATE TABLE task (
 		ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (id),
 	FOREIGN KEY (state_id)
-		REFERENCES state(id)
+		REFERENCES task_state(id)
 		ON DELETE CASCADE,
 	FOREIGN KEY (category_id)
-		REFERENCES taskcategory(id)
+		REFERENCES task_category(id)
 		ON DELETE CASCADE,
 	FOREIGN KEY (project_id)
 		REFERENCES project(id)
 		ON DELETE CASCADE,
 	FOREIGN KEY (user_id)
 		REFERENCES user(id)
-		ON DELETE SET NULL,
+		ON DELETE SET NULL
 );
 
 CREATE TABLE task_tag (
@@ -108,5 +108,5 @@ CREATE TABLE task_tag (
 		ON DELETE CASCADE,
 	FOREIGN KEY (tag_id)
 		REFERENCES tag(id)
-		ON DELETE CASCADE,
+		ON DELETE CASCADE
 );
