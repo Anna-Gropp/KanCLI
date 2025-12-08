@@ -6,10 +6,10 @@ CREATE TABLE task_state (
 	PRIMARY KEY (id)
 );
 
-INSERT INTO task_state(name) VALUES 
-('TODO'),
-('IN_PROGRESS'),
-('DONE');
+INSERT INTO task_state(name) VALUES
+	('TODO'),
+	('IN_PROGRESS'),
+	('DONE');
 
 CREATE TABLE task_category (
 	id BIGINT AUTO_INCREMENT NOT NULL,
@@ -17,11 +17,11 @@ CREATE TABLE task_category (
 	PRIMARY KEY (id)
 );
 
-INSERT INTO task_category(name) VALUES 
-('BUG'),
-('FEATURE'),
-('IMPROVEMENT'),
-('RESEARCH');
+INSERT INTO task_category(name) VALUES
+	('BUG'),
+	('FEATURE'),
+	('IMPROVEMENT'),
+	('RESEARCH');
 
 CREATE TABLE tag (
 	id BIGINT AUTO_INCREMENT NOT NULL,
@@ -33,6 +33,7 @@ CREATE TABLE user (
 	id BIGINT AUTO_INCREMENT NOT NULL,
 	username VARCHAR(255) NOT NULL UNIQUE,
 	email VARCHAR(255) NOT NULL UNIQUE,
+	password_hash VARCHAR(255) NOT NULL,
 	created_at TIMESTAMP NOT NULL
 		DEFAULT CURRENT_TIMESTAMP,
 	updated_at TIMESTAMP NOT NULL
