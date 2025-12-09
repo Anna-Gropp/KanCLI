@@ -1,5 +1,7 @@
 CREATE DATABASE kancli;
 
+use kancli;
+
 CREATE TABLE task_state (
 	id BIGINT AUTO_INCREMENT NOT NULL,
 	name VARCHAR(255) NOT NULL UNIQUE,
