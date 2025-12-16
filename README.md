@@ -1,8 +1,33 @@
-# Demo for a Backend with Web (or REST) API in Java using Quarkus
+# KanCLI - Kanban CLI Application
 
-This repository contains a demo of implementing the hexagonal architecture in Java using the Quarkus framework. It includes a Web API (that can be developed further into a REST API), a core domain component, and a persistence component using JPA and Hibernate. It uses the H2 database. 
+This repository contains a demo of implementing the hexagonal architecture in Java using the Quarkus framework.
+It includes a Web API (that can be developed further into a REST API), a core domain component, 
+and a persistence component using JPA and Hibernate.
+It uses the H2 database. 
 
-***Important:*** This repository is only for demonstration. Don't consider this repository's design decisions to be a *good* or even the *best* solution. It contains different types of error handling to show you some options. The domain component is extremely simple. It does not use further design patterns, such as the Template pattern, that would make sense in some situations, but reading the code would be more complex. It does not include sophisticated libraries for object mapping. It does not contain test cases because this is one of the exercises students should work on. 
+***Important:*** This repository is only for demonstration.
+Don't consider this repository's design decisions to be a *good* or even the *best* solution.
+It contains different types of error handling to show you some options.
+The domain component is extremely simple.
+It does not use further design patterns, such as the Template pattern, that would make sense in some situations,
+but reading the code would be more complex. It does not include sophisticated libraries for object mapping.
+It does not contain test cases because this is one of the exercises students should work on. 
+
+## Project Structure
+
+```
+src/main/java/de/thws/kancli/
+├── adapters/
+│   ├── in/api/          # Web controllers and API layer
+│   └── out/persistence/ # JPA entities and data access
+├── application/
+│   ├── domain/
+│   │   ├── models/      # Domain entities and value objects
+│   │   └── services/    # Domain services
+│   └── port/
+│       ├── in/          # Use case interfaces (inbound ports)
+│       └── out/         # Repository interfaces (outbound ports)
+```
 
 ## Development Mode
 
@@ -29,8 +54,6 @@ mvn compile quarkus:dev
 mvn -f pom-docker.xml clean verify -Dquarkus.http.test-port=8080 -Dquarkus.http.test-host=localhost
 ```
 
-When you call this `pom-docker.xml` file without the given properties, Quarkus will start the Docker container and in addition start a test server as well.
-
 ## Packaging and running the application
 
 The application can be packaged using:
@@ -53,15 +76,11 @@ The application, packaged as an _über-jar_, is now runnable using `java -jar ta
 Create a Docker image:
 
 ```shell script
-docker build -f src/test/docker/Dockerfile --tag myapp:1.0 .
+docker build -f src/test/docker/Dockerfile --tag kancli:1.0 .
 ```
 
 Start the container:
 
 ```shell script
-docker run --rm -p 8080:8080 myapp:1.0
+docker run --rm -p 8080:8080 kancli:1.0
 ```
-
-
-
-
