@@ -1,0 +1,1647 @@
+openapi: 3.0.3
+info:
+  title: KanCLI - Terminal-based Kanban Backend API
+  description: |
+    A REST API following HATEOAS principles for a terminal-based Kanban board system.
+    
+    ## HATEOAS Navigation
+    The API follows strict HATEOAS principles. Clients should:
+    1. Start at the entry point: `GET /api`
+    2. Discover all available actions through hypermedia links
+    3. Navigate the API by following `rel` links in responses
+    
+    ## Caching Strategy
+    - All GET requests include ETag headers for cache validation
+    - Use `If-None-Match` header to conditionally fetch resources (304 response)
+    - Use `If-Match` header for optimistic locking on updates (412 on conflict)
+    - Cache-Control headers indicate caching policies
+    
+    ## Architecture
+    - Hexagonal Architecture (Domain, API, Persistence components)
+    - Framework: Quarkus with RESTEasy (JAX-RS)
+    - Persistence: JPA/Hibernate with MySQL
+    - Authentication: Argon2 password hashing (no authorization roles)
+    
+  version: 1.0.0
+  contact:
+    name: Backend Systems Team
+    email: backend@thws.de
+  license:
+    name: MIT
+    
+servers:
+  - url: http://localhost:8080
+    description: Development server
+    
+tags:
+  - name: Entry Point
+    description: API discovery endpoint
+  - name: Users
+    description: User management operations
+  - name: Projects
+    description: Project management and user assignment
+  - name: Tasks
+    description: Task management and Kanban workflow
+  - name: Tags
+    description: Tag management for task labeling
+
+paths:
+  /api:
+    get:
+      tags:
+        - Entry Point
+      summary: API Entry Point
+      description: |
+        The single known entry point for the API. Returns hypermedia links to all top-level resources.
+        Clients should start here and discover all subsequent actions through links.
+      operationId: getApiEntryPoint
+      responses:
+        '200':
+          description: API entry point with links to all collections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntryPointResponse'
+              example:
+                links:
+                  - rel: self
+                    href: http://localhost:8080/api
+                    method: GET
+                  - rel: users
+                    href: http://localhost:8080/api/users
+                    method: GET
+                    title: List all users
+                  - rel: create-user
+                    href: http://localhost:8080/api/users
+                    method: POST
+                    title: Create a new user
+                  - rel: projects
+                    href: http://localhost:8080/api/projects
+                    method: GET
+                    title: List all projects
+                  - rel: create-project
+                    href: http://localhost:8080/api/projects
+                    method: POST
+                    title: Create a new project
+                  - rel: tasks
+                    href: http://localhost:8080/api/tasks
+                    method: GET
+                    title: List all tasks
+                  - rel: create-task
+                    href: http://localhost:8080/api/tasks
+                    method: POST
+                    title: Create a new task
+                  - rel: tags
+                    href: http://localhost:8080/api/tags
+                    method: GET
+                    title: List all tags
+
+  /api/users:
+    get:
+      tags:
+        - Users
+      summary: List all users
+      description: Returns a paginated list of users with hypermedia links for navigation and actions
+      operationId: listUsers
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: username
+          in: query
+          description: Filter users by username (partial match)
+          required: false
+          schema:
+            type: string
+            example: alice
+      responses:
+        '200':
+          description: Paginated list of users
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, max-age=60
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPageResponse'
+    
+    post:
+      tags:
+        - Users
+      summary: Create a new user
+      description: Creates a new user with username, email, and password (hashed with Argon2)
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User created successfully
+          headers:
+            Location:
+              description: URL of the created user
+              schema:
+                type: string
+                example: http://localhost:8080/api/users/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/users/{userId}:
+    get:
+      tags:
+        - Users
+      summary: Get user by ID
+      description: Returns a single user with hypermedia links for available actions
+      operationId: getUserById
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+        - $ref: '#/components/parameters/IfNoneMatchHeader'
+      responses:
+        '200':
+          description: User details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              schema:
+                type: string
+                example: private, max-age=60
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Users
+      summary: Update user
+      description: Updates user information (username, email, password). Requires ETag for optimistic locking.
+      operationId: updateUser
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          description: User updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    
+    delete:
+      tags:
+        - Users
+      summary: Delete user
+      description: Deletes a user. Cascades to project assignments.
+      operationId: deleteUser
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '204':
+          description: User deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects:
+    get:
+      tags:
+        - Projects
+      summary: List all projects
+      description: Returns a paginated list of projects with hypermedia links
+      operationId: listProjects
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: name
+          in: query
+          description: Filter projects by name (partial match)
+          required: false
+          schema:
+            type: string
+            example: Backend
+      responses:
+        '200':
+          description: Paginated list of projects
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPageResponse'
+    
+    post:
+      tags:
+        - Projects
+      summary: Create a new project
+      description: Creates a new project and optionally assigns initial users to it
+      operationId: createProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProjectRequest'
+      responses:
+        '201':
+          description: Project created successfully
+          headers:
+            Location:
+              description: URL of the created project
+              schema:
+                type: string
+                example: http://localhost:8080/api/projects/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/projects/{projectId}:
+    get:
+      tags:
+        - Projects
+      summary: Get project by ID
+      description: Returns a single project with hypermedia links for available actions
+      operationId: getProjectById
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+        - $ref: '#/components/parameters/IfNoneMatchHeader'
+      responses:
+        '200':
+          description: Project details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Projects
+      summary: Update project
+      description: Updates project name and description. Requires ETag for optimistic locking.
+      operationId: updateProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      responses:
+        '200':
+          description: Project updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    
+    delete:
+      tags:
+        - Projects
+      summary: Delete project
+      description: Deletes a project. Cascades to tasks and project-user assignments.
+      operationId: deleteProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '204':
+          description: Project deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/projects/{projectId}/users:
+    get:
+      tags:
+        - Projects
+      summary: List users assigned to project
+      description: Returns all users assigned to the specified project
+      operationId: getProjectUsers
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      responses:
+        '200':
+          description: List of users assigned to project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectUsersResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    post:
+      tags:
+        - Projects
+      summary: Assign user to project
+      description: Creates a many-to-many relationship between user and project
+      operationId: assignUserToProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignUserRequest'
+      responses:
+        '201':
+          description: User assigned to project successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectUserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/projects/{projectId}/users/{userId}:
+    delete:
+      tags:
+        - Projects
+      summary: Remove user from project
+      description: Removes the user assignment from the project
+      operationId: removeUserFromProject
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdParam'
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '204':
+          description: User removed from project successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks:
+    get:
+      tags:
+        - Tasks
+      summary: List all tasks
+      description: Returns a paginated list of tasks with optional filtering by project, assignee, state, or category
+      operationId: listTasks
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: projectId
+          in: query
+          description: Filter tasks by project ID
+          required: false
+          schema:
+            type: integer
+            format: int64
+            example: 1
+        - name: assignedUserId
+          in: query
+          description: Filter tasks by assigned user ID
+          required: false
+          schema:
+            type: integer
+            format: int64
+            example: 2
+        - name: state
+          in: query
+          description: Filter tasks by state
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaskState'
+        - name: category
+          in: query
+          description: Filter tasks by category
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaskCategory'
+      responses:
+        '200':
+          description: Paginated list of tasks
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskPageResponse'
+    
+    post:
+      tags:
+        - Tasks
+      summary: Create a new task
+      description: Creates a new task in the TODO state
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '201':
+          description: Task created successfully
+          headers:
+            Location:
+              description: URL of the created task
+              schema:
+                type: string
+                example: http://localhost:8080/api/tasks/5
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks/{taskId}:
+    get:
+      tags:
+        - Tasks
+      summary: Get task by ID
+      description: Returns a single task with hypermedia links for available actions
+      operationId: getTaskById
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+        - $ref: '#/components/parameters/IfNoneMatchHeader'
+      responses:
+        '200':
+          description: Task details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Tasks
+      summary: Update task
+      description: Updates task title, description, or category. Requires ETag for optimistic locking.
+      operationId: updateTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+        - $ref: '#/components/parameters/IfMatchHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: Task updated successfully
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+    
+    delete:
+      tags:
+        - Tasks
+      summary: Delete task
+      description: Deletes a task and its tag associations
+      operationId: deleteTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      responses:
+        '204':
+          description: Task deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks/{taskId}/state:
+    patch:
+      tags:
+        - Tasks
+      summary: Move task to different state
+      description: Transitions task through Kanban workflow (TODO ↔ IN_PROGRESS ↔ DONE)
+      operationId: moveTaskState
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveTaskStateRequest'
+      responses:
+        '200':
+          description: Task state updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks/{taskId}/assignee:
+    put:
+      tags:
+        - Tasks
+      summary: Assign task to user
+      description: Sets or changes the assignee of a task
+      operationId: assignTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignTaskRequest'
+      responses:
+        '200':
+          description: Task assigned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    delete:
+      tags:
+        - Tasks
+      summary: Unassign task
+      description: Removes the assignee from a task
+      operationId: unassignTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      responses:
+        '200':
+          description: Task unassigned successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tasks/{taskId}/tags:
+    get:
+      tags:
+        - Tasks
+      summary: List tags for task
+      description: Returns all tags associated with the specified task
+      operationId: getTaskTags
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      responses:
+        '200':
+          description: List of tags for task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskTagsResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    post:
+      tags:
+        - Tasks
+      summary: Add tag to task
+      description: Creates a many-to-many relationship between tag and task
+      operationId: addTagToTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTagRequest'
+      responses:
+        '201':
+          description: Tag added to task successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/tasks/{taskId}/tags/{tagId}:
+    delete:
+      tags:
+        - Tasks
+      summary: Remove tag from task
+      description: Removes the tag association from the task
+      operationId: removeTagFromTask
+      parameters:
+        - $ref: '#/components/parameters/TaskIdParam'
+        - $ref: '#/components/parameters/TagIdParam'
+      responses:
+        '200':
+          description: Tag removed from task successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/tags:
+    get:
+      tags:
+        - Tags
+      summary: List all tags
+      description: Returns a paginated list of tags. System includes pre-seeded priority tags (high, medium, low).
+      operationId: listTags
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/SizeParam'
+        - name: name
+          in: query
+          description: Filter tags by name (partial match)
+          required: false
+          schema:
+            type: string
+            example: high
+      responses:
+        '200':
+          description: Paginated list of tags
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagPageResponse'
+    
+    post:
+      tags:
+        - Tags
+      summary: Create a new tag
+      description: Creates a new tag with a unique name
+      operationId: createTag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagRequest'
+      responses:
+        '201':
+          description: Tag created successfully
+          headers:
+            Location:
+              description: URL of the created tag
+              schema:
+                type: string
+                example: http://localhost:8080/api/tags/4
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/tags/{tagId}:
+    get:
+      tags:
+        - Tags
+      summary: Get tag by ID
+      description: Returns a single tag with hypermedia links
+      operationId: getTagById
+      parameters:
+        - $ref: '#/components/parameters/TagIdParam'
+        - $ref: '#/components/parameters/IfNoneMatchHeader'
+      responses:
+        '200':
+          description: Tag details
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagResponse'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    delete:
+      tags:
+        - Tags
+      summary: Delete tag
+      description: Deletes a tag and removes it from all associated tasks
+      operationId: deleteTag
+      parameters:
+        - $ref: '#/components/parameters/TagIdParam'
+      responses:
+        '204':
+          description: Tag deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: Page number (0-indexed)
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+        example: 0
+    
+    SizeParam:
+      name: size
+      in: query
+      description: Page size (max 100)
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+    
+    UserIdParam:
+      name: userId
+      in: path
+      description: User ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        example: 1
+    
+    ProjectIdParam:
+      name: projectId
+      in: path
+      description: Project ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        example: 1
+    
+    TaskIdParam:
+      name: taskId
+      in: path
+      description: Task ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        example: 5
+    
+    TagIdParam:
+      name: tagId
+      in: path
+      description: Tag ID
+      required: true
+      schema:
+        type: integer
+        format: int64
+        example: 1
+    
+    IfNoneMatchHeader:
+      name: If-None-Match
+      in: header
+      description: ETag value for conditional GET (returns 304 if match)
+      required: false
+      schema:
+        type: string
+        example: '"a7f8d9e3c2b1"'
+    
+    IfMatchHeader:
+      name: If-Match
+      in: header
+      description: ETag value for optimistic locking (returns 412 if mismatch)
+      required: true
+      schema:
+        type: string
+        example: '"a7f8d9e3c2b1"'
+
+  headers:
+    ETag:
+      description: Entity tag for cache validation
+      schema:
+        type: string
+        example: '"a7f8d9e3c2b1"'
+
+  schemas:
+    Link:
+      type: object
+      required:
+        - rel
+        - href
+        - method
+      properties:
+        rel:
+          type: string
+          description: Relationship type
+          example: self
+        href:
+          type: string
+          format: uri
+          description: URL to follow
+          example: http://localhost:8080/api/users/1
+        method:
+          type: string
+          description: HTTP method to use
+          enum: [GET, POST, PUT, PATCH, DELETE]
+          example: GET
+        title:
+          type: string
+          description: Human-readable description
+          example: Update user
+    
+    EntryPointResponse:
+      type: object
+      properties:
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    PageMetadata:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+          format: int32
+          description: Current page number (0-indexed)
+          example: 0
+        size:
+          type: integer
+          format: int32
+          description: Number of items per page
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          description: Total number of items
+          example: 100
+        totalPages:
+          type: integer
+          format: int32
+          description: Total number of pages
+          example: 5
+    
+    # User Schemas
+    CreateUserRequest:
+      type: object
+      required:
+        - username
+        - email
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: Unique username
+          example: alice
+        email:
+          type: string
+          format: email
+          description: Unique email address
+          example: alice@uni.edu
+        password:
+          type: string
+          minLength: 8
+          description: Plain text password (will be hashed with Argon2)
+          example: SecurePassword123!
+    
+    UpdateUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: New username (null = no change)
+          example: alice_updated
+        email:
+          type: string
+          format: email
+          description: New email (null = no change)
+          example: alice.new@uni.edu
+        password:
+          type: string
+          minLength: 8
+          description: New password (null = no change)
+          example: NewPassword456!
+    
+    UserData:
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        username:
+          type: string
+          example: alice
+        email:
+          type: string
+          format: email
+          example: alice@uni.edu
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-10-15T09:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2025-10-15T09:00:00Z'
+    
+    UserResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          $ref: '#/components/schemas/UserData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    UserPageResponse:
+      type: object
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - links
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserData'
+        page:
+          type: integer
+          format: int32
+          example: 0
+        size:
+          type: integer
+          format: int32
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 100
+        totalPages:
+          type: integer
+          format: int32
+          example: 5
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    # Project Schemas
+    CreateProjectRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Unique project name
+          example: Backend Systems Course
+        description:
+          type: string
+          description: Optional project description
+          example: Final project for CS-401
+        initialUserIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: List of user IDs to assign to project
+          example: [1, 2, 3]
+    
+    UpdateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: New project name
+          example: Backend Systems Course - Updated
+        description:
+          type: string
+          description: New project description
+          example: Updated final project description
+    
+    ProjectData:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Backend Systems Course
+        description:
+          type: string
+          example: Final project for CS-401
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-10-20T12:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2025-10-20T12:00:00Z'
+    
+    ProjectResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          $ref: '#/components/schemas/ProjectData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    ProjectPageResponse:
+      type: object
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - links
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectData'
+        page:
+          type: integer
+          format: int32
+          example: 0
+        size:
+          type: integer
+          format: int32
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 50
+        totalPages:
+          type: integer
+          format: int32
+          example: 3
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    AssignUserRequest:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: User ID to assign to project
+          example: 2
+    
+    ProjectUserData:
+      type: object
+      required:
+        - projectId
+        - userId
+        - assignedAt
+      properties:
+        projectId:
+          type: integer
+          format: int64
+          example: 1
+        userId:
+          type: integer
+          format: int64
+          example: 2
+        assignedAt:
+          type: string
+          format: date-time
+          example: '2025-10-20T14:30:00Z'
+    
+    ProjectUserResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          $ref: '#/components/schemas/ProjectUserData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    ProjectUsersResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    # Task Schemas
+    TaskState:
+      type: string
+      enum:
+        - TODO
+        - IN_PROGRESS
+        - DONE
+      description: Kanban workflow state
+      example: TODO
+    
+    TaskCategory:
+      type: string
+      enum:
+        - BUG
+        - FEATURE
+        - IMPROVEMENT
+        - RESEARCH
+      description: Task type category
+      example: FEATURE
+    
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+        - category
+        - projectId
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: Task title
+          example: Setup database schema
+        description:
+          type: string
+          description: Optional task description
+          example: Create tables for User, Project, Task, Tag
+        category:
+          $ref: '#/components/schemas/TaskCategory'
+        projectId:
+          type: integer
+          format: int64
+          description: Project this task belongs to
+          example: 1
+        assignedUserId:
+          type: integer
+          format: int64
+          description: Optional user to assign task to
+          example: 2
+    
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: New task title
+          example: Updated database schema
+        description:
+          type: string
+          description: New task description
+          example: Updated description
+        category:
+          $ref: '#/components/schemas/TaskCategory'
+    
+    MoveTaskStateRequest:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          $ref: '#/components/schemas/TaskState'
+    
+    AssignTaskRequest:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: integer
+          format: int64
+          description: User ID to assign task to
+          example: 2
+    
+    TaskData:
+      type: object
+      required:
+        - id
+        - title
+        - state
+        - category
+        - projectId
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 5
+        title:
+          type: string
+          example: Setup database schema
+        description:
+          type: string
+          example: Create tables for User, Project, Task, Tag
+        state:
+          $ref: '#/components/schemas/TaskState'
+        category:
+          $ref: '#/components/schemas/TaskCategory'
+        projectId:
+          type: integer
+          format: int64
+          example: 1
+        assignedUserId:
+          type: integer
+          format: int64
+          example: 2
+        createdAt:
+          type: string
+          format: date-time
+          example: '2025-10-21T08:30:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2025-10-22T10:15:00Z'
+    
+    TaskResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          $ref: '#/components/schemas/TaskData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    TaskPageResponse:
+      type: object
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - links
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskData'
+        page:
+          type: integer
+          format: int32
+          example: 0
+        size:
+          type: integer
+          format: int32
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 150
+        totalPages:
+          type: integer
+          format: int32
+          example: 8
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    # Tag Schemas
+    CreateTagRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Unique tag name
+          example: urgent
+    
+    TagData:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: high
+    
+    TagResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          $ref: '#/components/schemas/TagData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    TagPageResponse:
+      type: object
+      required:
+        - content
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - links
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagData'
+        page:
+          type: integer
+          format: int32
+          example: 0
+        size:
+          type: integer
+          format: int32
+          example: 20
+        totalElements:
+          type: integer
+          format: int64
+          example: 10
+        totalPages:
+          type: integer
+          format: int32
+          example: 1
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    AddTagRequest:
+      type: object
+      required:
+        - tagId
+      properties:
+        tagId:
+          type: integer
+          format: int64
+          description: Tag ID to add to task
+          example: 1
+    
+    TaskTagsResponse:
+      type: object
+      required:
+        - data
+        - links
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+    
+    # Error Schemas
+    ProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - instance
+      properties:
+        type:
+          type: string
+          description: URI reference identifying the problem type
+          example: about:blank
+        title:
+          type: string
+          description: Short, human-readable summary
+          example: Not Found
+        status:
+          type: integer
+          format: int32
+          description: HTTP status code
+          example: 404
+        detail:
+          type: string
+          description: Human-readable explanation
+          example: User not found with ID 999
+        instance:
+          type: string
+          format: uri
+          description: URI reference identifying the specific occurrence
+          example: http://localhost:8080/api/users/999
+
+  responses:
+    BadRequest:
+      description: Bad Request - Invalid input data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: Username must be 3-50 characters
+            instance: http://localhost:8080/api/users
+    
+    NotFound:
+      description: Not Found - Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: User not found with ID 999
+            instance: http://localhost:8080/api/users/999
+    
+    Conflict:
+      description: Conflict - Resource already exists or duplicate constraint violated
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Username already exists
+            instance: http://localhost:8080/api/users
+    
+    PreconditionFailed:
+      description: Precondition Failed - ETag mismatch (optimistic locking conflict)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: about:blank
+            title: Precondition Failed
+            status: 412
+            detail: Resource has been modified by another request
+            instance: http://localhost:8080/api/users/1
+    
+    NotModified:
+      description: Not Modified - Resource has not changed (ETag match)

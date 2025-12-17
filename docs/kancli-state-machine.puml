@@ -1,0 +1,295 @@
+@startuml KanCLI_HATEOAS_State_Machine
+
+title KanCLI REST API - HATEOAS State Machine
+note right of EntryPoint
+  Client only knows this initial URL: /api
+  All subsequent actions are discovered via hypermedia links
+end note
+
+state "Entry Point\n/api" as EntryPoint {
+  state "Discover Resources" as DiscoverRoot
+  DiscoverRoot : GET /api
+  DiscoverRoot : Returns links to all collections
+}
+
+state "User Management" as UserStates {
+  state "Users Collection\n/api/users" as UsersList {
+    state "List Users" as ListUsers
+    ListUsers : GET /api/users?page=0&size=20
+    ListUsers : Returns paginated users + links
+    ListUsers : Links: self, first, last, prev, next
+    ListUsers : Links: create-user, user-detail
+  }
+  
+  state "User Detail\n/api/users/{id}" as UserDetail {
+    state "View User" as ViewUser
+    ViewUser : GET /api/users/{id}
+    ViewUser : Returns user + links
+    ViewUser : Links: self, update, delete, projects
+    ViewUser : ETag for caching
+  }
+  
+  state "Create User" as CreateUser
+  CreateUser : POST /api/users
+  CreateUser : Body: {username, email, password}
+  CreateUser : Returns 201 + Location header
+  
+  state "Update User" as UpdateUser
+  UpdateUser : PUT /api/users/{id}
+  UpdateUser : Body: {username?, email?, password?}
+  UpdateUser : If-Match header with ETag
+  
+  state "Delete User" as DeleteUser
+  DeleteUser : DELETE /api/users/{id}
+  DeleteUser : Returns 204 No Content
+}
+
+state "Project Management" as ProjectStates {
+  state "Projects Collection\n/api/projects" as ProjectsList {
+    state "List Projects" as ListProjects
+    ListProjects : GET /api/projects?page=0&size=20
+    ListProjects : Filters: ?name=searchTerm
+    ListProjects : Returns paginated projects + links
+    ListProjects : Links: self, first, last, prev, next
+    ListProjects : Links: create-project, project-detail
+  }
+  
+  state "Project Detail\n/api/projects/{id}" as ProjectDetail {
+    state "View Project" as ViewProject
+    ViewProject : GET /api/projects/{id}
+    ViewProject : Returns project + links
+    ViewProject : Links: self, update, delete
+    ViewProject : Links: tasks, users, assign-user
+    ViewProject : ETag for caching
+  }
+  
+  state "Create Project" as CreateProject
+  CreateProject : POST /api/projects
+  CreateProject : Body: {name, description, initialUserIds[]}
+  CreateProject : Returns 201 + Location header
+  
+  state "Update Project" as UpdateProject
+  UpdateProject : PUT /api/projects/{id}
+  UpdateProject : Body: {name, description}
+  UpdateProject : If-Match header with ETag
+  
+  state "Delete Project" as DeleteProject
+  DeleteProject : DELETE /api/projects/{id}
+  DeleteProject : Cascades to tasks + project_users
+  DeleteProject : Returns 204 No Content
+  
+  state "Project Users\n/api/projects/{id}/users" as ProjectUsers {
+    state "List Project Users" as ListProjectUsers
+    ListProjectUsers : GET /api/projects/{id}/users
+    ListProjectUsers : Returns users assigned to project
+    ListProjectUsers : Links: assign-user, remove-user per user
+  }
+  
+  state "Assign User to Project" as AssignUserToProject
+  AssignUserToProject : POST /api/projects/{id}/users
+  AssignUserToProject : Body: {userId}
+  AssignUserToProject : Returns 201
+  
+  state "Remove User from Project" as RemoveUserFromProject
+  RemoveUserFromProject : DELETE /api/projects/{id}/users/{userId}
+  RemoveUserFromProject : Returns 204 No Content
+}
+
+state "Task Management" as TaskStates {
+  state "Tasks Collection\n/api/tasks" as TasksList {
+    state "List Tasks" as ListTasks
+    ListTasks : GET /api/tasks?page=0&size=20
+    ListTasks : Filters: ?projectId=X&assignedUserId=Y
+    ListTasks : Filters: ?state=TODO&category=BUG
+    ListTasks : Returns paginated tasks + links
+    ListTasks : Links: self, first, last, prev, next
+    ListTasks : Links: create-task, task-detail
+  }
+  
+  state "Task Detail\n/api/tasks/{id}" as TaskDetail {
+    state "View Task" as ViewTask
+    ViewTask : GET /api/tasks/{id}
+    ViewTask : Returns task + links
+    ViewTask : Links: self, update, delete
+    ViewTask : Links: move-state, assign, unassign
+    ViewTask : Links: add-tag, remove-tag, tags
+    ViewTask : ETag for caching
+  }
+  
+  state "Create Task" as CreateTask
+  CreateTask : POST /api/tasks
+  CreateTask : Body: {title, description, category, projectId, assignedUserId?}
+  CreateTask : State defaults to TODO
+  CreateTask : Returns 201 + Location header
+  
+  state "Update Task" as UpdateTask
+  UpdateTask : PUT /api/tasks/{id}
+  UpdateTask : Body: {title?, description?, category?}
+  UpdateTask : If-Match header with ETag
+  
+  state "Delete Task" as DeleteTask
+  DeleteTask : DELETE /api/tasks/{id}
+  DeleteTask : Returns 204 No Content
+  
+  state "Move Task State" as MoveTaskState
+  MoveTaskState : PATCH /api/tasks/{id}/state
+  MoveTaskState : Body: {state: "IN_PROGRESS"}
+  MoveTaskState : Transitions: TODO ↔ IN_PROGRESS ↔ DONE
+  MoveTaskState : Updates updatedAt timestamp
+  
+  state "Assign Task" as AssignTask
+  AssignTask : PUT /api/tasks/{id}/assignee
+  AssignTask : Body: {userId}
+  AssignTask : Returns updated task
+  
+  state "Unassign Task" as UnassignTask
+  UnassignTask : DELETE /api/tasks/{id}/assignee
+  UnassignTask : Sets assignedUserId to null
+  
+  state "Task Tags\n/api/tasks/{id}/tags" as TaskTags {
+    state "List Task Tags" as ListTaskTags
+    ListTaskTags : GET /api/tasks/{id}/tags
+    ListTaskTags : Returns tags for task
+    ListTaskTags : Links: add-tag, remove-tag per tag
+  }
+  
+  state "Add Tag to Task" as AddTagToTask
+  AddTagToTask : POST /api/tasks/{id}/tags
+  AddTagToTask : Body: {tagId}
+  AddTagToTask : Returns 201
+  
+  state "Remove Tag from Task" as RemoveTagFromTask
+  RemoveTagFromTask : DELETE /api/tasks/{id}/tags/{tagId}
+  RemoveTagFromTask : Returns 204 No Content
+}
+
+state "Tag Management" as TagStates {
+  state "Tags Collection\n/api/tags" as TagsList {
+    state "List Tags" as ListTags
+    ListTags : GET /api/tags?page=0&size=20
+    ListTags : Filters: ?name=searchTerm
+    ListTags : Returns paginated tags + links
+    ListTags : Pre-seeded: high, medium, low
+    ListTags : Links: create-tag, tag-detail
+  }
+  
+  state "Tag Detail\n/api/tags/{id}" as TagDetail {
+    state "View Tag" as ViewTag
+    ViewTag : GET /api/tags/{id}
+    ViewTag : Returns tag + links
+    ViewTag : Links: self, delete
+    ViewTag : ETag for caching
+  }
+  
+  state "Create Tag" as CreateTag
+  CreateTag : POST /api/tags
+  CreateTag : Body: {name}
+  CreateTag : Name must be unique
+  CreateTag : Returns 201 + Location header
+  
+  state "Delete Tag" as DeleteTag
+  DeleteTag : DELETE /api/tags/{id}
+  DeleteTag : Removes from task_tags
+  DeleteTag : Returns 204 No Content
+}
+
+state "Caching & Conditional Requests" as CachingState {
+  state "ETag Generation" as ETagGen
+  ETagGen : Server generates MD5 hash of response
+  ETagGen : Sent in ETag header
+  
+  state "Cache Validation" as CacheValid
+  CacheValid : Client sends If-None-Match header
+  CacheValid : Server compares with current ETag
+  CacheValid : Returns 304 Not Modified if match
+  
+  state "Conditional Update" as ConditionalUpdate
+  ConditionalUpdate : Client sends If-Match header
+  ConditionalUpdate : Server checks ETag before update
+  ConditionalUpdate : Returns 412 Precondition Failed if mismatch
+}
+
+[*] --> EntryPoint : Initial GET /api
+
+EntryPoint --> UsersList : Follow "users" link
+EntryPoint --> ProjectsList : Follow "projects" link
+EntryPoint --> TasksList : Follow "tasks" link
+EntryPoint --> TagsList : Follow "tags" link
+
+' User transitions
+UsersList --> CreateUser : Follow "create-user" link (POST)
+UsersList --> UserDetail : Follow "user-detail" link
+CreateUser --> UserDetail : 201 Created + Location
+UserDetail --> UpdateUser : Follow "update" link (PUT)
+UserDetail --> DeleteUser : Follow "delete" link (DELETE)
+UserDetail --> UsersList : Follow "users" link
+UpdateUser --> UserDetail : 200 OK
+DeleteUser --> UsersList : 204 No Content
+
+' Project transitions
+ProjectsList --> CreateProject : Follow "create-project" link (POST)
+ProjectsList --> ProjectDetail : Follow "project-detail" link
+CreateProject --> ProjectDetail : 201 Created + Location
+ProjectDetail --> UpdateProject : Follow "update" link (PUT)
+ProjectDetail --> DeleteProject : Follow "delete" link (DELETE)
+ProjectDetail --> ProjectUsers : Follow "users" link
+ProjectDetail --> TasksList : Follow "tasks" link (filtered)
+UpdateProject --> ProjectDetail : 200 OK
+DeleteProject --> ProjectsList : 204 No Content
+
+ProjectUsers --> AssignUserToProject : Follow "assign-user" link (POST)
+ProjectUsers --> RemoveUserFromProject : Follow "remove-user" link (DELETE)
+AssignUserToProject --> ProjectUsers : 201 Created
+RemoveUserFromProject --> ProjectUsers : 204 No Content
+
+' Task transitions
+TasksList --> CreateTask : Follow "create-task" link (POST)
+TasksList --> TaskDetail : Follow "task-detail" link
+CreateTask --> TaskDetail : 201 Created + Location
+TaskDetail --> UpdateTask : Follow "update" link (PUT)
+TaskDetail --> DeleteTask : Follow "delete" link (DELETE)
+TaskDetail --> MoveTaskState : Follow "move-state" link (PATCH)
+TaskDetail --> AssignTask : Follow "assign" link (PUT)
+TaskDetail --> UnassignTask : Follow "unassign" link (DELETE)
+TaskDetail --> TaskTags : Follow "tags" link
+UpdateTask --> TaskDetail : 200 OK
+DeleteTask --> TasksList : 204 No Content
+MoveTaskState --> TaskDetail : 200 OK
+AssignTask --> TaskDetail : 200 OK
+UnassignTask --> TaskDetail : 200 OK
+
+TaskTags --> AddTagToTask : Follow "add-tag" link (POST)
+TaskTags --> RemoveTagFromTask : Follow "remove-tag" link (DELETE)
+AddTagToTask --> TaskTags : 201 Created
+RemoveTagFromTask --> TaskTags : 204 No Content
+
+' Tag transitions
+TagsList --> CreateTag : Follow "create-tag" link (POST)
+TagsList --> TagDetail : Follow "tag-detail" link
+CreateTag --> TagDetail : 201 Created + Location
+TagDetail --> DeleteTag : Follow "delete" link (DELETE)
+DeleteTag --> TagsList : 204 No Content
+
+' Caching applies to all GET requests
+UserDetail -[dashed]-> CachingState : GET with If-None-Match
+ProjectDetail -[dashed]-> CachingState : GET with If-None-Match
+TaskDetail -[dashed]-> CachingState : GET with If-None-Match
+TagDetail -[dashed]-> CachingState : GET with If-None-Match
+
+note right of CachingState
+  HTTP Caching Strategy:
+  - ETag header on all GET responses
+  - Cache-Control: private, max-age=60 (users)
+  - Cache-Control: public, max-age=300 (other resources)
+  - 304 Not Modified when If-None-Match matches
+  - 412 Precondition Failed on update conflicts
+end note
+
+note bottom of TaskStates
+  State Transitions (Kanban Workflow):
+  TODO → IN_PROGRESS → DONE
+  All transitions are bidirectional
+  State changes update updatedAt timestamp
+end note
+
+@enduml
