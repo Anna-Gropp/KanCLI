@@ -7,6 +7,28 @@
 
 ---
 
+## Project Summary
+
+**KanCLI** is a terminal-based Kanban board backend that lets teams organize tasks across projects, assign work, and track progress through workflow states. The system follows hexagonal architecture with strict REST/HATEOAS principles.
+
+### Key Technical Requirements (from Portfolio 03)
+- Hexagonal software architecture with domain, API, and persistence components
+- REST API with filtering, paging, and caching
+- HATEOAS (Hypermedia as the Engine of Application State)
+- Unit tests for business logic + Integration tests for API
+- Docker integration for `mvn verify`
+- At least 1-to-n relationship between entities
+
+### Domain Entities (from Portfolio 01)
+- **User**: username, email, password_hash, createdAt
+- **Project**: name, description, createdAt (many-to-many with User)
+- **Task**: title, description, state, category, projectId, assignedUserId, createdAt, updatedAt
+- **Tag**: name (many-to-many with Task)
+- **TaskState**: TODO, IN_PROGRESS, DONE
+- **TaskCategory**: BUG, FEATURE, IMPROVEMENT, RESEARCH
+
+---
+
 ## Overview: Work Streams
 
 ```
@@ -29,15 +51,15 @@
 │  │ Domain Services │  │ JPA Entities    │  │ HATEOAS Base    │              │
 │  │ Use Case Impl   │  │ Repositories    │  │ Error Handling  │              │
 │  │ Business Logic  │  │ Entity Mappers  │  │ Pagination      │              │
-│  │ Unit Tests      │  │ Unit Tests      │  │ Caching         │              │
+│  │ Unit Tests      │  │ Testcontainers  │  │ Caching         │              │
 │  └─────────────────┘  └─────────────────┘  └─────────────────┘              │
 └─────────────────────────────────────────────────────────────────────────────┘
                                         ↓
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                    PHASE 2: INTEGRATION (ALL)                               │
-│  ┌──────────────────────────────────────────────────────────────────┐       │
-│  │ API Controllers + Integration Tests + Docker + Documentation     │       │
-│  └──────────────────────────────────────────────────────────────────┘       │
+│  ┌────────────────────────────────────────────────────────────────────┐     │
+│  │ API Controllers + Integration Tests + Docker + Documentation       │     │
+│  └────────────────────────────────────────────────────────────────────┘     │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -53,10 +75,10 @@
 ### TASK F-1: Project Scaffolding & Build Configuration
 **Assignee**: First available (then shared)  
 **Blocking**: All other tasks  
-**Estimated Time**: 2-3 hours
+**Estimated Time**: 3-4 hours
 
 #### Objective
-Set up the Maven project with correct package structure and dependencies.
+Set up the Maven project structure following hexagonal architecture conventions with MySQL database and Testcontainers for integration testing.
 
 #### Package Structure
 ```
@@ -87,22 +109,36 @@ src/main/resources/
 └── import.sql                   # Initial data seeding
 
 src/test/java/de/thws/kancli/
-├── unit/                        # Unit tests
+├── unit/                        # Unit tests (*Test.java)
 │   ├── domain/
 │   └── persistence/
 └── integration/                 # Integration tests (*IT.java)
 
 src/test/docker/
-└── Dockerfile
+├── Dockerfile
+└── docker-compose.yml
 ```
 
 #### Required Changes to pom.xml
 
 ```xml
-<!-- REPLACE quarkus-jdbc-mysql with H2 for dev -->
+<!-- ADD Testcontainers for MySQL integration testing -->
 <dependency>
     <groupId>io.quarkus</groupId>
-    <artifactId>quarkus-jdbc-h2</artifactId>
+    <artifactId>quarkus-test-h2</artifactId>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>org.testcontainers</groupId>
+    <artifactId>mysql</artifactId>
+    <version>1.19.8</version>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>org.testcontainers</groupId>
+    <artifactId>junit-jupiter</artifactId>
+    <version>1.19.8</version>
+    <scope>test</scope>
 </dependency>
 
 <!-- ADD Argon2 for password hashing -->
@@ -112,16 +148,23 @@ src/test/docker/
     <version>2.11</version>
 </dependency>
 
-<!-- KEEP MySQL for production profile if needed -->
+<!-- EXISTING dependencies to keep:
+     - quarkus-jdbc-mysql (already present)
+     - quarkus-hibernate-orm-panache
+     - quarkus-resteasy-jackson
+     - rest-assured (test scope)
+     - modelmapper
+     - javafaker (test scope)
+-->
 ```
 
-#### application.properties
+#### application.properties (Development)
 ```properties
-# Database - H2 for development
-quarkus.datasource.db-kind=h2
-quarkus.datasource.jdbc.url=jdbc:h2:mem:kancli;DB_CLOSE_DELAY=-1
-quarkus.datasource.username=sa
-quarkus.datasource.password=
+# Database - MySQL
+quarkus.datasource.db-kind=mysql
+quarkus.datasource.jdbc.url=jdbc:mysql://localhost:3306/kancli
+quarkus.datasource.username=kancli
+quarkus.datasource.password=kancli
 
 # Hibernate
 quarkus.hibernate-orm.database.generation=drop-and-create
@@ -130,13 +173,57 @@ quarkus.hibernate-orm.sql-load-script=import.sql
 
 # Jackson
 quarkus.jackson.fail-on-unknown-properties=false
+
+# HTTP
+quarkus.http.port=8080
+```
+
+#### application.properties (Test Profile)
+Create `src/test/resources/application.properties`:
+```properties
+# Test profile uses Testcontainers MySQL
+%test.quarkus.datasource.db-kind=mysql
+%test.quarkus.datasource.jdbc.url=jdbc:tc:mysql:8.0:///kancli_test
+%test.quarkus.datasource.username=test
+%test.quarkus.datasource.password=test
+%test.quarkus.hibernate-orm.database.generation=drop-and-create
+%test.quarkus.hibernate-orm.sql-load-script=import.sql
+```
+
+#### docker-compose.yml for Development
+Create `src/test/docker/docker-compose.yml`:
+```yaml
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: kancli-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: kancli
+      MYSQL_USER: kancli
+      MYSQL_PASSWORD: kancli
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:
 ```
 
 #### Definition of Done
 - [ ] `mvn compile` succeeds
-- [ ] `mvn test` runs (even with 0 tests)
+- [ ] `mvn test` runs (even with 0 tests initially)
 - [ ] Package structure created with placeholder README in each directory
-- [ ] application.properties configured
+- [ ] application.properties configured for MySQL
+- [ ] docker-compose.yml for local MySQL development
+- [ ] Testcontainers dependency added for integration tests
 - [ ] Empty import.sql created
 - [ ] .gitignore includes: target/, *.iml, .idea/, *.class
 
@@ -1554,7 +1641,7 @@ Implement all project-related use cases, including user assignment.
 1. Project name must be unique
 2. When creating a project with users, all user IDs must exist
 3. Cannot assign same user twice
-4. Deleting a project cascades to project_user entries (handled by repository)
+4. Deleting a project cascades to project_user entries and associated tasks
 
 **`service/ProjectService.java`** - Implementation pattern similar to UserService
 
@@ -1563,7 +1650,7 @@ Implement all project-related use cases, including user assignment.
 - Assign user: success, project not found, user not found, already assigned
 - Remove user: success, not found
 - Get project users
-- Delete project
+- Delete project (cascade)
 
 #### Definition of Done
 - [ ] All use case interfaces implemented
@@ -1637,7 +1724,7 @@ Implement all tag-related use cases.
 **Estimated Time**: 4-5 hours
 
 #### Objective
-Create JPA entities that map to database tables.
+Create JPA entities that map to MySQL database tables.
 
 **Important**: JPA entities are SEPARATE from domain entities. They exist only in the persistence layer.
 
@@ -1662,7 +1749,7 @@ public class UserEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -1725,6 +1812,20 @@ public class ProjectEntity {
     protected ProjectEntity() {}
 
     // Getters and setters...
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
 ```
 
@@ -1750,11 +1851,11 @@ public class TaskEntity {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private TaskStateEnum state;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private TaskCategoryEnum category;
 
     @Column(name = "project_id", nullable = false)
@@ -1772,14 +1873,56 @@ public class TaskEntity {
     protected TaskEntity() {}
 
     // Getters and setters...
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
+    
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
+    
+    public TaskStateEnum getState() { return state; }
+    public void setState(TaskStateEnum state) { this.state = state; }
+    
+    public TaskCategoryEnum getCategory() { return category; }
+    public void setCategory(TaskCategoryEnum category) { this.category = category; }
+    
+    public Long getProjectId() { return projectId; }
+    public void setProjectId(Long projectId) { this.projectId = projectId; }
+    
+    public Long getAssignedUserId() { return assignedUserId; }
+    public void setAssignedUserId(Long assignedUserId) { this.assignedUserId = assignedUserId; }
+    
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 }
+```
 
-// Separate enum files for JPA
-// entities/TaskStateEnum.java
-enum TaskStateEnum { TODO, IN_PROGRESS, DONE }
+**`entities/TaskStateEnum.java`**
+```java
+package de.thws.kancli.adapters.out.persistence.entities;
 
-// entities/TaskCategoryEnum.java  
-enum TaskCategoryEnum { BUG, FEATURE, IMPROVEMENT, RESEARCH }
+public enum TaskStateEnum {
+    TODO,
+    IN_PROGRESS,
+    DONE
+}
+```
+
+**`entities/TaskCategoryEnum.java`**
+```java
+package de.thws.kancli.adapters.out.persistence.entities;
+
+public enum TaskCategoryEnum {
+    BUG,
+    FEATURE,
+    IMPROVEMENT,
+    RESEARCH
+}
 ```
 
 **`entities/TagEntity.java`**
@@ -1802,6 +1945,11 @@ public class TagEntity {
     protected TagEntity() {}
 
     // Getters and setters...
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 }
 ```
 
@@ -1812,6 +1960,7 @@ package de.thws.kancli.adapters.out.persistence.entities;
 import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Table(name = "project_users")
@@ -1836,10 +1985,37 @@ public class ProjectUserEntity {
         private Long projectId;
         private Long userId;
         
-        // equals and hashCode required
+        public ProjectUserId() {}
+        
+        public ProjectUserId(Long projectId, Long userId) {
+            this.projectId = projectId;
+            this.userId = userId;
+        }
+        
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (o == null || getClass() != o.getClass()) return false;
+            ProjectUserId that = (ProjectUserId) o;
+            return Objects.equals(projectId, that.projectId) && 
+                   Objects.equals(userId, that.userId);
+        }
+        
+        @Override
+        public int hashCode() {
+            return Objects.hash(projectId, userId);
+        }
     }
 
     // Getters and setters...
+    public Long getProjectId() { return projectId; }
+    public void setProjectId(Long projectId) { this.projectId = projectId; }
+    
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+    
+    public LocalDateTime getAssignedAt() { return assignedAt; }
+    public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
 }
 ```
 
@@ -1849,6 +2025,7 @@ package de.thws.kancli.adapters.out.persistence.entities;
 
 import jakarta.persistence.*;
 import java.io.Serializable;
+import java.util.Objects;
 
 @Entity
 @Table(name = "task_tags")
@@ -1870,15 +2047,39 @@ public class TaskTagEntity {
         private Long taskId;
         private Long tagId;
         
-        // equals and hashCode required
+        public TaskTagId() {}
+        
+        public TaskTagId(Long taskId, Long tagId) {
+            this.taskId = taskId;
+            this.tagId = tagId;
+        }
+        
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (o == null || getClass() != o.getClass()) return false;
+            TaskTagId that = (TaskTagId) o;
+            return Objects.equals(taskId, that.taskId) && 
+                   Objects.equals(tagId, that.tagId);
+        }
+        
+        @Override
+        public int hashCode() {
+            return Objects.hash(taskId, tagId);
+        }
     }
 
     // Getters and setters...
+    public Long getTaskId() { return taskId; }
+    public void setTaskId(Long taskId) { this.taskId = taskId; }
+    
+    public Long getTagId() { return tagId; }
+    public void setTagId(Long tagId) { this.tagId = tagId; }
 }
 ```
 
 #### Definition of Done
-- [ ] All 6 JPA entities created
+- [ ] All 6 JPA entities + 2 enums created
 - [ ] Correct annotations (@Entity, @Table, @Id, @Column)
 - [ ] Composite keys work for join tables
 - [ ] Enums mapped correctly
@@ -1935,9 +2136,74 @@ public class UserMapper {
 }
 ```
 
+**`mappers/TaskMapper.java`** (includes enum conversion)
+```java
+package de.thws.kancli.adapters.out.persistence.mappers;
+
+import de.thws.kancli.adapters.out.persistence.entities.TaskCategoryEnum;
+import de.thws.kancli.adapters.out.persistence.entities.TaskEntity;
+import de.thws.kancli.adapters.out.persistence.entities.TaskStateEnum;
+import de.thws.kancli.application.domain.model.*;
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
+public class TaskMapper {
+
+    public Task toDomain(TaskEntity entity) {
+        if (entity == null) return null;
+        
+        return Task.reconstitute(
+            TaskId.of(entity.getId()),
+            entity.getTitle(),
+            entity.getDescription(),
+            toTaskState(entity.getState()),
+            toTaskCategory(entity.getCategory()),
+            ProjectId.of(entity.getProjectId()),
+            entity.getAssignedUserId() != null ? UserId.of(entity.getAssignedUserId()) : null,
+            entity.getCreatedAt(),
+            entity.getUpdatedAt()
+        );
+    }
+
+    public TaskEntity toEntity(Task domain) {
+        if (domain == null) return null;
+        
+        TaskEntity entity = new TaskEntity();
+        if (domain.hasId()) {
+            entity.setId(domain.getId().value());
+        }
+        entity.setTitle(domain.getTitle());
+        entity.setDescription(domain.getDescription());
+        entity.setState(toTaskStateEnum(domain.getState()));
+        entity.setCategory(toTaskCategoryEnum(domain.getCategory()));
+        entity.setProjectId(domain.getProjectId().value());
+        entity.setAssignedUserId(domain.getAssignedUserId() != null ? 
+            domain.getAssignedUserId().value() : null);
+        entity.setCreatedAt(domain.getCreatedAt());
+        entity.setUpdatedAt(domain.getUpdatedAt());
+        return entity;
+    }
+    
+    private TaskState toTaskState(TaskStateEnum e) {
+        return TaskState.valueOf(e.name());
+    }
+    
+    private TaskStateEnum toTaskStateEnum(TaskState s) {
+        return TaskStateEnum.valueOf(s.name());
+    }
+    
+    private TaskCategory toTaskCategory(TaskCategoryEnum e) {
+        return TaskCategory.valueOf(e.name());
+    }
+    
+    private TaskCategoryEnum toTaskCategoryEnum(TaskCategory c) {
+        return TaskCategoryEnum.valueOf(c.name());
+    }
+}
+```
+
 Create similar mappers for:
 - `ProjectMapper.java`
-- `TaskMapper.java` (includes enum mapping)
 - `TagMapper.java`
 - `ProjectUserMapper.java`
 - `TaskTagMapper.java`
@@ -1994,6 +2260,7 @@ public class UserRepositoryImpl implements UserRepository, PanacheRepositoryBase
         } else {
             persist(entity);
         }
+        getEntityManager().flush();
         return mapper.toDomain(entity);
     }
 
@@ -2085,16 +2352,42 @@ Create similar implementations for:
 - `ProjectUserRepositoryImpl.java`
 - `TaskTagRepositoryImpl.java`
 
-#### Integration Tests Required (@QuarkusTest)
-- CRUD operations for all repositories
-- Pagination works correctly
-- Filtering works correctly
+#### Integration Tests Required (@QuarkusTest with Testcontainers)
+```java
+package de.thws.kancli.integration.persistence;
+
+import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@QuarkusTest
+@Testcontainers
+class UserRepositoryImplIT {
+    
+    @Inject
+    UserRepository userRepository;
+    
+    @Test
+    void saveAndFind() {
+        User user = User.createNew("testuser", "test@example.com", "hashedpw");
+        User saved = userRepository.save(user);
+        
+        assertNotNull(saved.getId());
+        
+        Optional<User> found = userRepository.findById(saved.getId());
+        assertTrue(found.isPresent());
+        assertEquals("testuser", found.get().getUsername());
+    }
+    
+    // More tests...
+}
+```
 
 #### Definition of Done
 - [ ] All 6 repository implementations complete
 - [ ] All interface methods implemented
 - [ ] Pagination calculates correctly
-- [ ] Integration tests pass with H2
+- [ ] Integration tests pass with Testcontainers MySQL
 
 ---
 
@@ -2103,23 +2396,23 @@ Create similar implementations for:
 **Estimated Time**: 1-2 hours
 
 #### Objective
-Create import.sql to seed initial data.
+Create import.sql to seed initial data for MySQL.
 
 **`resources/import.sql`**
 ```sql
--- Pre-seeded tags (priority)
+-- Pre-seeded tags (priority) - Required per Portfolio 01
 INSERT INTO tags (id, name) VALUES (1, 'high');
 INSERT INTO tags (id, name) VALUES (2, 'medium');
 INSERT INTO tags (id, name) VALUES (3, 'low');
 
--- Optional: Test data for development
+-- Optional: Sample test data for development
 -- INSERT INTO users (username, email, password_hash, created_at, updated_at) 
--- VALUES ('testuser', 'test@example.com', '$argon2id$...', NOW(), NOW());
+-- VALUES ('alice', 'alice@uni.edu', '$argon2id$v=19$m=65536,t=10,p=1$...', NOW(), NOW());
 ```
 
 #### Definition of Done
 - [ ] import.sql created
-- [ ] Priority tags inserted
+- [ ] Priority tags (high, medium, low) inserted
 - [ ] Application starts without SQL errors
 
 ---
@@ -2131,7 +2424,9 @@ INSERT INTO tags (id, name) VALUES (3, 'low');
 **Estimated Time**: 3-4 hours
 
 #### Objective
-Create the hypermedia infrastructure.
+Create the hypermedia infrastructure for true REST/HATEOAS compliance.
+
+**Important HATEOAS Principle**: The client only knows the entry point URL (`/api`). All subsequent actions are discovered through links in responses.
 
 **`dto/Link.java`**
 ```java
@@ -2210,6 +2505,18 @@ public class PagedResponse<T> {
     }
 
     // Getters and setters...
+    public List<T> getContent() { return content; }
+    public void setContent(List<T> content) { this.content = content; }
+    public int getPage() { return page; }
+    public void setPage(int page) { this.page = page; }
+    public int getSize() { return size; }
+    public void setSize(int size) { this.size = size; }
+    public long getTotalElements() { return totalElements; }
+    public void setTotalElements(long totalElements) { this.totalElements = totalElements; }
+    public int getTotalPages() { return totalPages; }
+    public void setTotalPages(int totalPages) { this.totalPages = totalPages; }
+    public List<Link> getLinks() { return links; }
+    public void setLinks(List<Link> links) { this.links = links; }
 }
 ```
 
@@ -2310,7 +2617,7 @@ public class LinkBuilder {
 **Estimated Time**: 1-2 hours
 
 #### Objective
-Create the single known entry point for the API.
+Create the single known entry point for the API. This is the ONLY URL the client knows a priori.
 
 **`controllers/ApiEntryPointResource.java`**
 ```java
@@ -2340,9 +2647,13 @@ public class ApiEntryPointResource {
         response.setLinks(List.of(
             new Link("self", lb.buildUri("/api"), "GET"),
             new Link("users", lb.buildUri("/api/users"), "GET", "List all users"),
+            new Link("create-user", lb.buildUri("/api/users"), "POST", "Create a new user"),
             new Link("projects", lb.buildUri("/api/projects"), "GET", "List all projects"),
+            new Link("create-project", lb.buildUri("/api/projects"), "POST", "Create a new project"),
             new Link("tasks", lb.buildUri("/api/tasks"), "GET", "List all tasks"),
-            new Link("tags", lb.buildUri("/api/tags"), "GET", "List all tags")
+            new Link("create-task", lb.buildUri("/api/tasks"), "POST", "Create a new task"),
+            new Link("tags", lb.buildUri("/api/tags"), "GET", "List all tags"),
+            new Link("create-tag", lb.buildUri("/api/tags"), "POST", "Create a new tag")
         ));
         
         return response;
@@ -2362,7 +2673,10 @@ class ApiEntryPointResourceIT {
             .then()
             .statusCode(200)
             .body("links.size()", greaterThan(0))
-            .body("links.find { it.rel == 'users' }.href", containsString("/api/users"));
+            .body("links.find { it.rel == 'users' }.href", containsString("/api/users"))
+            .body("links.find { it.rel == 'projects' }.href", containsString("/api/projects"))
+            .body("links.find { it.rel == 'tasks' }.href", containsString("/api/tasks"))
+            .body("links.find { it.rel == 'tags' }.href", containsString("/api/tags"));
     }
 }
 ```
@@ -2379,7 +2693,7 @@ class ApiEntryPointResourceIT {
 **Estimated Time**: 2-3 hours
 
 #### Objective
-Implement consistent error responses following RFC 7807 Problem Details.
+Implement consistent error responses following RFC 7807 Problem Details for HTTP APIs.
 
 **`dto/ProblemDetail.java`**
 ```java
@@ -2433,7 +2747,6 @@ public class GlobalExceptionHandler implements ExceptionMapper<Exception> {
             return buildResponse(400, "Bad Request", exception.getMessage(), instance);
         }
 
-        // Log unexpected errors
         LOG.error("Unexpected error", exception);
         return buildResponse(500, "Internal Server Error", 
             "An unexpected error occurred", instance);
@@ -2449,16 +2762,10 @@ public class GlobalExceptionHandler implements ExceptionMapper<Exception> {
 }
 ```
 
-**Additional exception mappers**:
-- `ValidationExceptionMapper` for 400 errors
-- `NotFoundExceptionMapper` for 404 errors
-- `ConflictExceptionMapper` for 409 errors (duplicate resources)
-
 #### Definition of Done
 - [ ] ProblemDetail record created
-- [ ] Exception mappers for common cases
+- [ ] Exception mappers for common cases (400, 404, 409, 500)
 - [ ] Consistent error format across API
-- [ ] Logging for server errors
 
 ---
 
@@ -2467,7 +2774,7 @@ public class GlobalExceptionHandler implements ExceptionMapper<Exception> {
 **Estimated Time**: 3-4 hours
 
 #### Objective
-Implement HTTP caching with ETags and Cache-Control.
+Implement HTTP caching with ETags and Cache-Control headers (required per Portfolio 03).
 
 **`CacheFilter.java`**
 ```java
@@ -2477,10 +2784,7 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
 import jakarta.ws.rs.ext.Provider;
-
-import java.io.IOException;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
 @Provider
@@ -2488,9 +2792,8 @@ public class CacheFilter implements ContainerResponseFilter {
 
     @Override
     public void filter(ContainerRequestContext requestContext, 
-                      ContainerResponseContext responseContext) throws IOException {
+                      ContainerResponseContext responseContext) {
         
-        // Only cache GET requests with 200 status
         if (!"GET".equals(requestContext.getMethod()) 
             || responseContext.getStatus() != 200) {
             return;
@@ -2501,7 +2804,6 @@ public class CacheFilter implements ContainerResponseFilter {
             String etag = generateETag(entity);
             responseContext.getHeaders().putSingle("ETag", "\"" + etag + "\"");
             
-            // Check If-None-Match
             String ifNoneMatch = requestContext.getHeaderString("If-None-Match");
             if (ifNoneMatch != null && ifNoneMatch.equals("\"" + etag + "\"")) {
                 responseContext.setStatus(304);
@@ -2509,13 +2811,10 @@ public class CacheFilter implements ContainerResponseFilter {
                 return;
             }
             
-            // Set Cache-Control based on path
             String path = requestContext.getUriInfo().getPath();
             if (path.contains("/users")) {
-                // User data - shorter cache, may contain sensitive info
                 responseContext.getHeaders().putSingle("Cache-Control", "private, max-age=60");
             } else {
-                // Other resources
                 responseContext.getHeaders().putSingle("Cache-Control", "public, max-age=300");
             }
         }
@@ -2526,514 +2825,90 @@ public class CacheFilter implements ContainerResponseFilter {
             MessageDigest md = MessageDigest.getInstance("MD5");
             byte[] digest = md.digest(entity.toString().getBytes());
             return Base64.getEncoder().encodeToString(digest);
-        } catch (NoSuchAlgorithmException e) {
+        } catch (Exception e) {
             return String.valueOf(entity.hashCode());
         }
     }
 }
 ```
 
-#### Integration Test
-```java
-@Test
-void cacheHeadersAreSet() {
-    // First request
-    String etag = given()
-        .when().get("/api/users")
-        .then()
-        .statusCode(200)
-        .header("ETag", notNullValue())
-        .header("Cache-Control", notNullValue())
-        .extract().header("ETag");
-    
-    // Second request with If-None-Match
-    given()
-        .header("If-None-Match", etag)
-        .when().get("/api/users")
-        .then()
-        .statusCode(304);
-}
-```
-
 #### Definition of Done
 - [ ] ETag generation works
 - [ ] If-None-Match returns 304
-- [ ] Cache-Control headers set appropriately
-- [ ] Integration test passes
+- [ ] Cache-Control headers set
 
 ---
 
-### TASK C-5: API DTOs
-**Depends On**: C-1  
-**Estimated Time**: 3-4 hours
+### TASK C-5: API DTOs and C-6: DTO Mappers
+**Depends On**: C-1, F-3  
+**Estimated Time**: 4-5 hours combined
 
-#### Objective
-Create request/response DTOs for all resources.
-
-**User DTOs**:
-```java
-// UserRequest.java
-public record UserRequest(
-    String username,
-    String email,
-    String password
-) {}
-
-// UserResponse.java
-public record UserResponse(
-    Long id,
-    String username,
-    String email,
-    LocalDateTime createdAt,
-    LocalDateTime updatedAt,
-    List<Link> links
-) {}
-```
-
-**Project DTOs**:
-```java
-// ProjectRequest.java
-public record ProjectRequest(
-    String name,
-    String description,
-    List<Long> userIds
-) {}
-
-// ProjectResponse.java  
-public record ProjectResponse(
-    Long id,
-    String name,
-    String description,
-    LocalDateTime createdAt,
-    LocalDateTime updatedAt,
-    List<Link> links
-) {}
-```
-
-**Task DTOs**:
-```java
-// TaskRequest.java
-public record TaskRequest(
-    String title,
-    String description,
-    String category,
-    Long projectId,
-    Long assignedUserId
-) {}
-
-// TaskResponse.java
-public record TaskResponse(
-    Long id,
-    String title,
-    String description,
-    String state,
-    String category,
-    Long projectId,
-    Long assignedUserId,
-    LocalDateTime createdAt,
-    LocalDateTime updatedAt,
-    List<Link> links
-) {}
-
-// TaskStateRequest.java
-public record TaskStateRequest(String state) {}
-
-// TaskAssignRequest.java
-public record TaskAssignRequest(Long userId) {}
-```
-
-**Tag DTOs**:
-```java
-// TagRequest.java
-public record TagRequest(String name) {}
-
-// TagResponse.java
-public record TagResponse(
-    Long id,
-    String name,
-    List<Link> links
-) {}
-
-// TagAssignRequest.java
-public record TagAssignRequest(Long tagId) {}
-```
-
-#### Definition of Done
-- [ ] All request DTOs created
-- [ ] All response DTOs with links field
-- [ ] No domain model types exposed in DTOs
-
----
-
-### TASK C-6: DTO Mappers
-**Depends On**: C-5, F-3  
-**Estimated Time**: 2-3 hours
-
-#### Objective
-Create mappers between domain models and API DTOs.
-
-**`mappers/UserDtoMapper.java`**
-```java
-package de.thws.kancli.adapters.in.api.mappers;
-
-import de.thws.kancli.adapters.in.api.LinkBuilder;
-import de.thws.kancli.adapters.in.api.dto.Link;
-import de.thws.kancli.adapters.in.api.dto.UserResponse;
-import de.thws.kancli.application.domain.model.User;
-import jakarta.enterprise.context.ApplicationScoped;
-
-import java.util.List;
-
-@ApplicationScoped
-public class UserDtoMapper {
-
-    public UserResponse toResponse(User user, LinkBuilder linkBuilder) {
-        List<Link> links = List.of(
-            new Link("self", linkBuilder.buildUri("/api/users/" + user.getId().value()), "GET"),
-            new Link("update", linkBuilder.buildUri("/api/users/" + user.getId().value()), "PUT"),
-            new Link("delete", linkBuilder.buildUri("/api/users/" + user.getId().value()), "DELETE"),
-            new Link("projects", linkBuilder.buildUri("/api/users/" + user.getId().value() + "/projects"), "GET")
-        );
-        
-        return new UserResponse(
-            user.getId().value(),
-            user.getUsername(),
-            user.getEmail(),
-            user.getCreatedAt(),
-            user.getUpdatedAt(),
-            links
-        );
-    }
-}
-```
-
-Create similar mappers for Project, Task, Tag.
-
-#### Definition of Done
-- [ ] All DTO mappers created
-- [ ] Links generated correctly
-- [ ] No circular dependencies
+Create all request/response DTOs and mappers as detailed in earlier sections.
 
 ---
 
 ## PHASE 2: INTEGRATION
 
-> **Timeline**: Jan 6 - Jan 12  
-> **Goal**: Wire everything together and test
+### TASK I-1 through I-4: API Controllers
+**Estimated Time**: 15-20 hours total
 
----
-
-### TASK I-1: User API Controller
-**Assignee**: Emma (with Anna's services)  
-**Depends On**: A-2, C-5, C-6  
-**Estimated Time**: 4-5 hours
-
-#### Objective
-Implement the complete User REST controller with HATEOAS.
-
-**`controllers/UserResource.java`**
-```java
-package de.thws.kancli.adapters.in.api.controllers;
-
-import de.thws.kancli.adapters.in.api.LinkBuilder;
-import de.thws.kancli.adapters.in.api.dto.*;
-import de.thws.kancli.adapters.in.api.mappers.UserDtoMapper;
-import de.thws.kancli.application.domain.model.UserId;
-import de.thws.kancli.application.port.in.Result;
-import de.thws.kancli.application.port.in.user.*;
-import de.thws.kancli.application.port.out.Page;
-import de.thws.kancli.application.port.out.PageRequest;
-import jakarta.inject.Inject;
-import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.*;
-
-import java.util.HashMap;
-import java.util.Map;
-
-@Path("/api/users")
-@Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
-public class UserResource {
-
-    @Inject CreateUserUseCase createUser;
-    @Inject GetUserUseCase getUser;
-    @Inject GetAllUsersUseCase getAllUsers;
-    @Inject UpdateUserUseCase updateUser;
-    @Inject DeleteUserUseCase deleteUser;
-    @Inject UserDtoMapper mapper;
-
-    @GET
-    public Response list(
-            @QueryParam("username") String username,
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("size") @DefaultValue("20") int size,
-            @Context UriInfo uriInfo) {
-        
-        LinkBuilder lb = new LinkBuilder(uriInfo);
-        PageRequest pageRequest = PageRequest.of(page, size);
-        
-        var query = new GetAllUsersUseCase.GetAllUsersQuery(username, pageRequest);
-        Page<de.thws.kancli.application.domain.model.User> result = getAllUsers.execute(query);
-        
-        var mappedContent = result.content().stream()
-            .map(u -> mapper.toResponse(u, lb))
-            .toList();
-        
-        Map<String, String> queryParams = new HashMap<>();
-        if (username != null) queryParams.put("username", username);
-        
-        var links = lb.paginationLinks("/api/users", result, queryParams);
-        links.add(new Link("create", lb.buildUri("/api/users"), "POST"));
-        
-        return Response.ok(PagedResponse.from(result, mappedContent, links)).build();
-    }
-
-    @GET
-    @Path("/{id}")
-    public Response getById(@PathParam("id") Long id, @Context UriInfo uriInfo) {
-        LinkBuilder lb = new LinkBuilder(uriInfo);
-        
-        Result<de.thws.kancli.application.domain.model.User> result = 
-            getUser.execute(UserId.of(id));
-        
-        return result.getValue()
-            .map(user -> Response.ok(new HypermediaResponse<>(mapper.toResponse(user, lb))).build())
-            .orElseGet(() -> Response.status(404)
-                .entity(ProblemDetail.of(404, "Not Found", "User not found: " + id, 
-                    uriInfo.getRequestUri().toString()))
-                .build());
-    }
-
-    @POST
-    public Response create(UserRequest request, @Context UriInfo uriInfo) {
-        LinkBuilder lb = new LinkBuilder(uriInfo);
-        
-        var command = new CreateUserUseCase.CreateUserCommand(
-            request.username(), request.email(), request.password());
-        
-        Result<de.thws.kancli.application.domain.model.User> result = createUser.execute(command);
-        
-        return switch (result) {
-            case Result.Success<de.thws.kancli.application.domain.model.User> s -> {
-                var response = mapper.toResponse(s.value(), lb);
-                yield Response.status(201)
-                    .location(UriBuilder.fromUri(lb.buildUri("/api/users/" + s.value().getId().value())).build())
-                    .entity(new HypermediaResponse<>(response))
-                    .build();
-            }
-            case Result.Failure<de.thws.kancli.application.domain.model.User> f -> {
-                int status = f.errorCode().equals(Result.ALREADY_EXISTS) ? 409 : 400;
-                yield Response.status(status)
-                    .entity(ProblemDetail.of(status, 
-                        status == 409 ? "Conflict" : "Bad Request", 
-                        f.message(), uriInfo.getRequestUri().toString()))
-                    .build();
-            }
-        };
-    }
-
-    @PUT
-    @Path("/{id}")
-    public Response update(@PathParam("id") Long id, UserRequest request, @Context UriInfo uriInfo) {
-        // Similar pattern to create
-    }
-
-    @DELETE
-    @Path("/{id}")
-    public Response delete(@PathParam("id") Long id, @Context UriInfo uriInfo) {
-        Result<Void> result = deleteUser.execute(UserId.of(id));
-        
-        return switch (result) {
-            case Result.Success<Void> s -> Response.noContent().build();
-            case Result.Failure<Void> f -> Response.status(404)
-                .entity(ProblemDetail.of(404, "Not Found", f.message(), 
-                    uriInfo.getRequestUri().toString()))
-                .build();
-        };
-    }
-}
-```
-
-#### Integration Tests Required
-- GET /api/users - list with pagination
-- GET /api/users?username=xxx - filtering
-- GET /api/users/{id} - found and not found
-- POST /api/users - success, duplicate, validation error
-- PUT /api/users/{id} - success, not found
-- DELETE /api/users/{id} - success, not found
-- Verify all responses contain valid hypermedia links
-
-#### Definition of Done
-- [ ] All CRUD endpoints work
-- [ ] Filtering and pagination work
-- [ ] HATEOAS links in all responses
-- [ ] Proper HTTP status codes
-- [ ] Integration tests pass
-
----
-
-### TASK I-2: Project API Controller
-**Assignee**: Emma  
-**Depends On**: A-3, C-5, C-6  
-**Estimated Time**: 5-6 hours
-
-Similar pattern to User API, with additional endpoints:
-- GET /api/projects/{id}/users
-- POST /api/projects/{id}/users
-- DELETE /api/projects/{id}/users/{userId}
-- GET /api/projects/{id}/tasks
-
----
-
-### TASK I-3: Task API Controller
-**Assignee**: Emma  
-**Depends On**: A-4, C-5, C-6  
-**Estimated Time**: 5-6 hours
-
-Endpoints:
-- Standard CRUD
-- POST /api/tasks/{id}/assign
-- DELETE /api/tasks/{id}/assign
-- POST /api/tasks/{id}/state
-- GET /api/tasks/{id}/tags
-- POST /api/tasks/{id}/tags
-- DELETE /api/tasks/{id}/tags/{tagId}
-
----
-
-### TASK I-4: Tag API Controller
-**Assignee**: Emma  
-**Depends On**: A-5, C-5, C-6  
-**Estimated Time**: 3-4 hours
-
-Endpoints:
-- GET /api/tags
-- POST /api/tags
-- GET /api/tags/{id}
-- DELETE /api/tags/{id}
-- GET /api/tags/{id}/tasks
+Implement User, Project, Task, and Tag REST controllers with full HATEOAS support as detailed earlier.
 
 ---
 
 ### TASK I-5: End-to-End Integration Tests
-**Assignee**: All  
-**Depends On**: I-1, I-2, I-3, I-4  
 **Estimated Time**: 4-6 hours
 
-#### Objective
 Test complete user journeys via hypermedia navigation only.
-
-**Test Scenarios**:
-1. **Complete Kanban Journey**:
-    - Start at /api
-    - Follow link to create user
-    - Follow link to create project
-    - Follow link to assign user to project
-    - Follow link to create task
-    - Follow link to assign task to user
-    - Follow link to move task to IN_PROGRESS
-    - Follow link to move task to DONE
-    - Follow link to add tag
-
-2. **Pagination Journey**:
-    - Create 25 users
-    - Navigate through all pages using only hypermedia links
-
-3. **Error Scenarios**:
-    - Verify proper error responses for all failure cases
 
 ---
 
 ### TASK I-6: Docker Configuration
-**Assignee**: Daniel  
-**Depends On**: I-5  
 **Estimated Time**: 3-4 hours
 
-**`src/test/docker/Dockerfile`**
-```dockerfile
-# Build stage
-FROM maven:3.9-eclipse-temurin-22 AS build
-WORKDIR /app
-COPY pom.xml .
-COPY src ./src
-RUN mvn package -DskipTests
-
-# Runtime stage
-FROM eclipse-temurin:22-jre
-WORKDIR /app
-COPY --from=build /app/target/quarkus-app/lib/ ./lib/
-COPY --from=build /app/target/quarkus-app/*.jar ./
-COPY --from=build /app/target/quarkus-app/app/ ./app/
-COPY --from=build /app/target/quarkus-app/quarkus/ ./quarkus/
-
-EXPOSE 8080
-ENV JAVA_OPTS="-Xmx256m"
-
-HEALTHCHECK --interval=10s --timeout=3s --start-period=30s \
-  CMD curl -f http://localhost:8080/api || exit 1
-
-ENTRYPOINT ["java", "-jar", "quarkus-run.jar"]
+**`pom-docker.xml`** additions for integration tests:
+```xml
+<plugin>
+    <groupId>io.fabric8</groupId>
+    <artifactId>docker-maven-plugin</artifactId>
+    <version>0.43.4</version>
+    <configuration>
+        <images>
+            <image>
+                <name>mysql:8.0</name>
+                <alias>mysql</alias>
+                <run>
+                    <env>
+                        <MYSQL_ROOT_PASSWORD>root</MYSQL_ROOT_PASSWORD>
+                        <MYSQL_DATABASE>kancli</MYSQL_DATABASE>
+                        <MYSQL_USER>kancli</MYSQL_USER>
+                        <MYSQL_PASSWORD>kancli</MYSQL_PASSWORD>
+                    </env>
+                    <ports>
+                        <port>3306:3306</port>
+                    </ports>
+                    <wait>
+                        <log>ready for connections</log>
+                        <time>60000</time>
+                    </wait>
+                </run>
+            </image>
+        </images>
+    </configuration>
+</plugin>
 ```
-
-**`pom-docker.xml`** - Configure docker-maven-plugin for integration tests.
-
-#### Definition of Done
-- [ ] `mvn -f pom-docker.xml clean verify` works from clean checkout
-- [ ] Container builds successfully
-- [ ] Integration tests run against container
-- [ ] Health check endpoint works
 
 ---
 
 ## PHASE 3: FINALIZATION
 
-> **Timeline**: Jan 13 - Jan 17  
-> **Goal**: Documentation, polish, video
+### Documentation Tasks (F-DOC-1, F-DOC-2, F-DOC-3)
+
+Complete README, LaTeX report, and screencast video as per Portfolio 03 and 04 requirements.
 
 ---
 
-### TASK F-1: README Documentation
-**Assignee**: All  
-**Estimated Time**: 2-3 hours
-
-Contents:
-- Project overview
-- Architecture diagram (ASCII)
-- Prerequisites
-- Build and run instructions
-- API endpoint summary
-- Test execution
-- Docker usage
-
----
-
-### TASK F-2: Portfolio 04 Document (LaTeX)
-**Assignee**: All  
-**Estimated Time**: 4-6 hours
-
-Follow the rubric from bs_2025ws_portfolio_04.pdf:
-1. Project introduction
-2. Hexagonal architecture explanation
-3. REST/HATEOAS implementation
-4. Implementation details
-5. Testing strategy
-6. Learning outcomes
-
----
-
-### TASK F-3: Screencast Video
-**Assignee**: Rotating  
-**Estimated Time**: 2-3 hours
-
-5-minute video covering:
-- Architecture overview
-- Running tests
-- Demo of API
-- Code walkthrough
-
----
-
-## Quick Reference: Who Does What
+## Quick Reference
 
 | Component | Owner | Key Tasks |
 |-----------|-------|-----------|
@@ -3046,28 +2921,36 @@ Follow the rubric from bs_2025ws_portfolio_04.pdf:
 | API Controllers | Emma | I-1 through I-4 |
 | Docker | Daniel | I-6 |
 | Integration Tests | All | I-5 |
-| Documentation | All | F-1, F-2, F-3 |
+| Documentation | All | F-DOC-1, F-DOC-2, F-DOC-3 |
 
 ---
 
-## Communication Protocol for Async Work
+## Critical Reminders
 
-1. **Daily (optional)**: Quick status update in group chat
-2. **Blocking Issues**: Immediately notify in chat with "BLOCKED:" prefix
-3. **Interface Changes**: PRs require review from affected stream owner
-4. **Merge Order**: Foundation → Parallel streams (any order) → Integration
+### Database Configuration
+- **MySQL** is used, NOT H2
+- Connection: `jdbc:mysql://localhost:3306/kancli`
+- Credentials: `kancli/kancli`
+- Use **Testcontainers** for integration tests
 
-## Branch Naming
-- `feature/f-1-scaffolding`
-- `feature/a-2-user-service`
-- `feature/b-1-jpa-entities`
-- `feature/c-1-hateoas`
-- `feature/i-1-user-api`
+### HATEOAS Requirements
+- Client ONLY knows entry point `/api`
+- ALL actions discovered via hypermedia links
+- Every response includes `links` array
 
-## Commit Message Format (resin)
-```
-feat(domain): add User entity with validation
-fix(persistence): correct pagination calculation
-test(api): add user endpoint integration tests
-docs: update README with build instructions
-```
+### Portfolio 03 Checklist
+- [ ] Hexagonal architecture (domain isolated from infrastructure)
+- [ ] REST with filtering and paging
+- [ ] Caching strategy (ETag + Cache-Control)
+- [ ] HATEOAS hypermedia links
+- [ ] Unit tests (business logic) + Integration tests (API)
+- [ ] Docker for `mvn verify`
+- [ ] At least 1-to-n relationship (Project → Tasks)
+
+### Portfolio 04 Sections
+1. Project Introduction
+2. Software Architecture (hexagonal explanation)
+3. API Technology (REST/HATEOAS)
+4. Implementation Details
+5. Testing Strategy
+6. Learning Outcomes
