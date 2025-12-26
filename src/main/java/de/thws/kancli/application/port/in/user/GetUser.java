@@ -1,0 +1,9 @@
+package de.thws.kancli.application.port.in.user;
+
+import de.thws.kancli.application.domain.models.User;
+import de.thws.kancli.application.domain.models.UserId;
+import de.thws.kancli.application.port.in.Result;
+
+public interface GetUser {
+	Result<User> execute(UserId id);
+}
