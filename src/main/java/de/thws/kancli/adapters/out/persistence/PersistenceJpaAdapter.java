@@ -5,7 +5,7 @@ import de.thws.kancli.application.domain.models.UniversityId;
 import de.thws.kancli.application.domain.results.NoContentResult;
 import de.thws.kancli.application.domain.results.UniversitiesResult;
 import de.thws.kancli.application.domain.results.UniversityResult;
-import de.thws.fiw.backendsystems.application.port.out.*;
+//import de.thws.fiw.backendsystems.application.port.out.*;
 import de.thws.kancli.application.port.out.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;

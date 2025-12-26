@@ -4,7 +4,7 @@ import de.thws.kancli.adapters.in.api.exceptions.IllegalUpdateException;
 import de.thws.kancli.adapters.in.api.models.UniversityDTO;
 import de.thws.kancli.application.domain.models.UniversityId;
 import de.thws.kancli.application.domain.results.ErrorCodes;
-import de.thws.fiw.backendsystems.application.port.in.*;
+//import de.thws.fiw.backendsystems.application.port.in.*;
 import de.thws.kancli.application.port.in.*;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
