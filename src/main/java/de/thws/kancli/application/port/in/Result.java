@@ -19,7 +19,7 @@ public sealed interface Result<T> {
 	}
 
 	default Optional<T> getValue() {
-		return this instanceof Success<T>(T value) ? Optional.of(value) : Optional.empty();
+		return this instanceof Success<T>(T value) ? Optional.ofNullable(value) : Optional.empty();
 	}
 
 	default Optional<String> getError() {
