@@ -49,9 +49,7 @@ public sealed interface Result<T> {
 		};
 	}
 
-	record Success<T>(T value) implements Result<T> {
-	}
+	record Success<T>(T value) implements Result<T> {}
 
-	record Failure<T>(String errorCode, String message) implements Result<T> {
-	}
+	record Failure<T>(String errorCode, String message) implements Result<T> {}
 }
