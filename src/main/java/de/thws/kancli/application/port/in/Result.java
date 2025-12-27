@@ -5,10 +5,22 @@ import java.util.function.Function;
 
 public sealed interface Result<T> {
 
-	String NOT_FOUND = "NOT_FOUND";
-	String ALREADY_EXISTS = "ALREADY_EXISTS";
-	String VALIDATION_ERROR = "VALIDATION_ERROR";
-	String CONFLICT = "CONFLICT";
+	enum ERROR {
+		NOT_FOUND,
+		ALREADY_EXISTS,
+		VALIDATION_ERROR,
+		CONFLICT;
+
+		@Override
+		public String toString() {
+			return switch (this) {
+				case NOT_FOUND -> "NOT_FOUND";
+				case ALREADY_EXISTS -> "ALREADY_EXISTS";
+				case VALIDATION_ERROR -> "VALIDATION_ERROR";
+				case CONFLICT -> "CONFLICT";
+			};
+		}
+	}
 
 	default boolean isSuccess() {
 		return this instanceof Success;
