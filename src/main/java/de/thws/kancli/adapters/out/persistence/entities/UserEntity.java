@@ -28,6 +28,10 @@ public class UserEntity {
 
     protected UserEntity() {}
 
+    public static UserEntity create() {
+        return new UserEntity();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     

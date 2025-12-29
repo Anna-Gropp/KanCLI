@@ -15,7 +15,10 @@ public class TagEntity {
 
     protected TagEntity() {}
 
-    // Getters and setters...
+    public static TagEntity create() {
+        return new TagEntity();
+    }
+    
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     

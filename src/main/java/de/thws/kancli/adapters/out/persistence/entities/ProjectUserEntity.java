@@ -59,6 +59,10 @@ public class ProjectUserEntity {
 
     protected ProjectUserEntity() {}
 
+    public static ProjectUserEntity create() {
+        return new ProjectUserEntity();
+    }
+
     public Long getProjectId() { return id != null ? id.getProjectId() : null; }
     public void setProjectId(Long projectId) {
         if (id == null) id = new ProjectUserId();

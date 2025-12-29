@@ -39,6 +39,10 @@ public class TaskEntity {
 
     protected TaskEntity() {}
 
+    public static TaskEntity create() {
+        return new TaskEntity();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     

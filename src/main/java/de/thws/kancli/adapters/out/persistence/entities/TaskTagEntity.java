@@ -53,6 +53,10 @@ public class TaskTagEntity {
 
     protected TaskTagEntity() {}
 
+    public static TaskTagEntity create() {
+        return new TaskTagEntity();
+    }
+
     public Long getTaskId() { return id != null ? id.getTaskId() : null; }
     public void setTaskId(Long taskId) {
         if (id == null) id = new TaskTagId();

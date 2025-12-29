@@ -25,6 +25,10 @@ public class ProjectEntity {
 
     protected ProjectEntity() {}
 
+    public static ProjectEntity create() {
+        return new ProjectEntity();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     
