@@ -40,7 +40,8 @@ public class Task {
         String title, 
         String description, 
         TaskCategory category,
-        ProjectId projectId, UserId assignedUserId
+        ProjectId projectId, 
+        UserId assignedUserId
     ) {
         LocalDateTime now = LocalDateTime.now();
         return new Task(
@@ -56,7 +57,8 @@ public class Task {
     }
 
     public static Task reconstitute(
-        TaskId id, String title, 
+        TaskId id, 
+        String title, 
         String description,     
         TaskState state, 
         TaskCategory category,
