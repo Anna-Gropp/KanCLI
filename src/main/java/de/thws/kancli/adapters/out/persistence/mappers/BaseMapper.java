@@ -3,12 +3,6 @@ package de.thws.kancli.adapters.out.persistence.mappers;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Base mapper for bidirectional conversion between domain and entity objects.
- *
- * @param <D> Domain model type
- * @param <E> JPA Entity type
- */
 public abstract class BaseMapper<D, E> {
 
     public abstract D toDomain(E entity);
