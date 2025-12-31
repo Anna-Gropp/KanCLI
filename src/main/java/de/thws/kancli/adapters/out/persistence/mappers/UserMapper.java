@@ -3,8 +3,9 @@ package de.thws.kancli.adapters.out.persistence.mappers;
 import de.thws.kancli.adapters.out.persistence.entities.UserEntity;
 import de.thws.kancli.application.domain.models.User;
 import de.thws.kancli.application.domain.models.UserId;
+import jakarta.enterprise.context.ApplicationScoped;
 
-
+@ApplicationScoped
 public class UserMapper extends BaseMapper<User, UserEntity> {
     
     @Override

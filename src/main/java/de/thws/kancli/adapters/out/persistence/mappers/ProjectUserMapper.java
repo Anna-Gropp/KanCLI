@@ -4,7 +4,9 @@ import de.thws.kancli.adapters.out.persistence.entities.ProjectUserEntity;
 import de.thws.kancli.application.domain.models.ProjectUser;
 import de.thws.kancli.application.domain.models.ProjectId;
 import de.thws.kancli.application.domain.models.UserId;
+import jakarta.enterprise.context.ApplicationScoped;
 
+@ApplicationScoped
 public class ProjectUserMapper extends BaseMapper<ProjectUser, ProjectUserEntity> {
 
     @Override

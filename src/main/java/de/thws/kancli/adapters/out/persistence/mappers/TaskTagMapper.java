@@ -4,7 +4,9 @@ import de.thws.kancli.adapters.out.persistence.entities.TaskTagEntity;
 import de.thws.kancli.application.domain.models.TaskTag;
 import de.thws.kancli.application.domain.models.TaskId;
 import de.thws.kancli.application.domain.models.TagId;
+import jakarta.enterprise.context.ApplicationScoped;
 
+@ApplicationScoped
 public class TaskTagMapper extends BaseMapper<TaskTag, TaskTagEntity> {
 
     @Override

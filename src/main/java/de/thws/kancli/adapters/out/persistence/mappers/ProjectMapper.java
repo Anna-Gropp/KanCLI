@@ -3,7 +3,9 @@ package de.thws.kancli.adapters.out.persistence.mappers;
 import de.thws.kancli.adapters.out.persistence.entities.ProjectEntity;
 import de.thws.kancli.application.domain.models.Project;
 import de.thws.kancli.application.domain.models.ProjectId;
+import jakarta.enterprise.context.ApplicationScoped;
 
+@ApplicationScoped
 public class ProjectMapper extends BaseMapper<Project, ProjectEntity> {
 
     @Override

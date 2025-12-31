@@ -9,7 +9,9 @@ import de.thws.kancli.application.domain.models.TaskId;
 import de.thws.kancli.application.domain.models.TaskState;
 import de.thws.kancli.application.domain.models.ProjectId;
 import de.thws.kancli.application.domain.models.UserId;
+import jakarta.enterprise.context.ApplicationScoped;
 
+@ApplicationScoped
 public class TaskMapper extends BaseMapper<Task, TaskEntity> {
 
     @Override
