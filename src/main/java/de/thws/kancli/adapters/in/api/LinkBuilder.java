@@ -1,6 +1,7 @@
 package de.thws.kancli.adapters.in.api;
 
 import de.thws.kancli.adapters.in.api.dto.Link;
+import de.thws.kancli.adapters.in.api.dto.Method;
 import de.thws.kancli.application.port.out.Page;
 import jakarta.ws.rs.core.UriBuilder;
 import jakarta.ws.rs.core.UriInfo;
@@ -15,7 +16,7 @@ public record LinkBuilder(UriInfo uriInfo) {
 		return new Link(
 				rel,
 				buildPage(builder, page),
-				"GET"
+				Method.GET
 		);
 	}
 
@@ -43,7 +44,7 @@ public record LinkBuilder(UriInfo uriInfo) {
 	}
 
 	public Link self(String path) {
-		return new Link("self", buildUri(path), "GET");
+		return new Link("self", buildUri(path), Method.GET);
 	}
 
 	public List<Link> paginationLinks(

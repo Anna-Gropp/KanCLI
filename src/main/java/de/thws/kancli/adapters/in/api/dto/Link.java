@@ -3,10 +3,10 @@ package de.thws.kancli.adapters.in.api.dto;
 public record Link(
 		String rel,
 		String href,
-		String method,
+		Method method,
 		String title
 ) {
-	public Link(String rel, String href, String method) {
+	public Link(String rel, String href, Method method) {
 		this(rel, href, method, null);
 	}
 }

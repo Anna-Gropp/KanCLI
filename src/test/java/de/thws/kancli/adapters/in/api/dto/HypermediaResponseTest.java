@@ -40,7 +40,7 @@ class HypermediaResponseTest {
 	@Test
 	void shouldAddLinkObject() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		Link link = new Link("self", "/api/resource/1", "GET");
+		Link link = new Link("self", "/api/resource/1", Method.GET);
 
 		HypermediaResponse<String> result = response.addLink(link);
 
@@ -68,8 +68,8 @@ class HypermediaResponseTest {
 	@Test
 	void shouldAddMultipleLinks() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		Link link1 = new Link("self", "/api/resource/1", "GET");
-		Link link2 = new Link("edit", "/api/resource/1", "PUT");
+		Link link1 = new Link("self", "/api/resource/1", Method.GET);
+		Link link2 = new Link("edit", "/api/resource/1", Method.PUT);
 
 		response.addLink(link1)
 				.addLink(link2);
@@ -96,8 +96,8 @@ class HypermediaResponseTest {
 	void shouldSetLinks() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
 		List<Link> links = List.of(
-				new Link("self", "/api/resource/1", "GET"),
-				new Link("edit", "/api/resource/1", "PUT")
+				new Link("self", "/api/resource/1", Method.GET),
+				new Link("edit", "/api/resource/1", Method.PUT)
 		);
 
 		response.setLinks(links);
@@ -108,10 +108,10 @@ class HypermediaResponseTest {
 	@Test
 	void shouldReplaceLinksWhenSet() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		response.addLink("initial", "/api/initial", "GET");
+		response.addLink("initial", "/api/initial", Method.GET);
 
 		List<Link> newLinks = List.of(
-				new Link("self", "/api/resource/1", "GET")
+				new Link("self", "/api/resource/1", Method.GET)
 		);
 		response.setLinks(newLinks);
 

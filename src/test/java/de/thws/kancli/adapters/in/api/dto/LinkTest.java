@@ -8,21 +8,21 @@ class LinkTest {
 
 	@Test
 	void shouldCreateLinkWithAllParameters() {
-		Link link = new Link("self", "/api/users/1", "GET", "User Details");
+		Link link = new Link("self", "/api/users/1", Method.GET, "User Details");
 
 		assertEquals("self", link.rel());
 		assertEquals("/api/users/1", link.href());
-		assertEquals("GET", link.method());
+		assertEquals(Method.GET, link.method());
 		assertEquals("User Details", link.title());
 	}
 
 	@Test
 	void shouldCreateLinkWithoutTitle() {
-		Link link = new Link("edit", "/api/users/1", "PUT");
+		Link link = new Link("edit", "/api/users/1", Method.PUT);
 
 		assertEquals("edit", link.rel());
 		assertEquals("/api/users/1", link.href());
-		assertEquals("PUT", link.method());
+		assertEquals(Method.PUT, link.method());
 		assertNull(link.title());
 	}
 
@@ -38,9 +38,9 @@ class LinkTest {
 
 	@Test
 	void shouldSupportEquality() {
-		Link link1 = new Link("self", "/api/users/1", "GET", "User Details");
-		Link link2 = new Link("self", "/api/users/1", "GET", "User Details");
-		Link link3 = new Link("edit", "/api/users/1", "PUT", "Edit User");
+		Link link1 = new Link("self", "/api/users/1", Method.GET, "User Details");
+		Link link2 = new Link("self", "/api/users/1", Method.GET, "User Details");
+		Link link3 = new Link("edit", "/api/users/1", Method.PUT, "Edit User");
 
 		assertEquals(link1, link2);
 		assertNotEquals(link1, link3);
@@ -48,15 +48,15 @@ class LinkTest {
 
 	@Test
 	void shouldSupportHashCode() {
-		Link link1 = new Link("self", "/api/users/1", "GET", "User Details");
-		Link link2 = new Link("self", "/api/users/1", "GET", "User Details");
+		Link link1 = new Link("self", "/api/users/1", Method.GET, "User Details");
+		Link link2 = new Link("self", "/api/users/1", Method.GET, "User Details");
 
 		assertEquals(link1.hashCode(), link2.hashCode());
 	}
 
 	@Test
 	void shouldHaveStringRepresentation() {
-		Link link = new Link("self", "/api/users/1", "GET", "User Details");
+		Link link = new Link("self", "/api/users/1", Method.GET, "User Details");
 
 		String toString = link.toString();
 		assertNotNull(toString);
