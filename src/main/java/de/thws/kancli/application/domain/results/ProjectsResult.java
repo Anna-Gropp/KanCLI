@@ -10,7 +10,8 @@ public class ProjectsResult extends CollectionModelResult<Project> {
         super();
     }
 
-    public ProjectsResult(final List<Project> projects) {
+    public ProjectsResult(final List<Project> projects, int totalNumberOfResult) {
         super(projects);
+        this.setTotalNumberOfResult(totalNumberOfResult);
     }
 }

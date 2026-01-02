@@ -10,7 +10,7 @@ public class UsersResult extends CollectionModelResult<User> {
         super();
     }
 
-    public UsersResult(final List<User> users) {
+    public UsersResult(final List<User> users, int totalNumberOfResult) {
         super(users);
     }
 }

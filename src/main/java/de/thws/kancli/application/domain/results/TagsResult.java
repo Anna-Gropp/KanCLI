@@ -10,7 +10,8 @@ public class TagsResult extends CollectionModelResult<Tag> {
         super();
     }
 
-    public TagsResult(final List<Tag> tags) {
+    public TagsResult(List<Tag> tags, int total) {
         super(tags);
+        this.totalNumberOfResult = total;
     }
 }

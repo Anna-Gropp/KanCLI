@@ -10,7 +10,7 @@ public class TasksResult extends CollectionModelResult<Task> {
         super();
     }
 
-    public TasksResult(final List<Task> tasks) {
+    public TasksResult(final List<Task> tasks, int totalNumberOfResult) {
         super(tasks);
     }
 }

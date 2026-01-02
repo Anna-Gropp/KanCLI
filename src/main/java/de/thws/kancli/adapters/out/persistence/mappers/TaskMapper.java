@@ -51,22 +51,22 @@ public class TaskMapper extends BaseMapper<Task, TaskEntity> {
         return entity;
     }
 
-    private TaskState toDomain(TaskStateEnum e) {
+    public TaskState toDomain(TaskStateEnum e) {
         if (e == null) return null;
         return TaskState.valueOf(e.name()); 
     }
 
-    private TaskStateEnum toEntity(TaskState s) {
+    public TaskStateEnum toEntity(TaskState s) {
         if (s == null) return null;
         return TaskStateEnum.valueOf(s.name());
     }
 
-    private TaskCategory toDomain(TaskCategoryEnum e) {
+    public TaskCategory toDomain(TaskCategoryEnum e) {
         if (e == null) return null;
         return TaskCategory.valueOf(e.name());
     }
 
-    private TaskCategoryEnum toEntity(TaskCategory c) {
+    public TaskCategoryEnum toEntity(TaskCategory c) {
         if (c == null) return null;
         return TaskCategoryEnum.valueOf(c.name());
     }  
