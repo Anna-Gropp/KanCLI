@@ -7,7 +7,6 @@ import java.util.function.Function;
 
 
 public class RepositoryPagingUtil {
-
     public static <E, D, R> R findByAttributePaged(
             EntityManager em,
             String queryString,
@@ -21,8 +20,10 @@ public class RepositoryPagingUtil {
             ResultBuilder<List<D>, Integer, R> resultBuilder) {
         TypedQuery<E> query = em.createQuery(queryString, entityClass);
         TypedQuery<Long> countQuery = em.createQuery(countQueryString, Long.class);
-        query.setParameter(attributeName, attributePattern);
-        countQuery.setParameter(attributeName, attributePattern);
+        if (attributeName != null) {
+            query.setParameter(attributeName, attributePattern);
+            countQuery.setParameter(attributeName, attributePattern);
+        }
         Long total = countQuery.getSingleResult();
         query.setFirstResult(offset);
         query.setMaxResults(size);
