@@ -1,8 +1,8 @@
 package de.thws.kancli.adapters.out.persistence.repositories;
 
 import io.quarkus.test.TestTransaction;
-import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
+
 import org.junit.jupiter.api.Test;
 import jakarta.inject.Inject;
 
@@ -22,7 +22,6 @@ import de.thws.kancli.application.domain.results.UsersResult;
 import de.thws.kancli.application.port.out.PageRequest;
 
 @QuarkusTest
-@QuarkusTestResource(MySqlTestResource.class)
 public class UserRepositoryImplIT {
 
     @Inject
