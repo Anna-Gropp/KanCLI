@@ -1,6 +1,8 @@
 package de.thws.kancli.adapters.out.persistence.repositories;
 
+import de.thws.kancli.adapters.out.persistence.entities.ProjectEntity;
 import de.thws.kancli.adapters.out.persistence.entities.ProjectUserEntity;
+import de.thws.kancli.adapters.out.persistence.entities.UserEntity;
 import de.thws.kancli.adapters.out.persistence.mappers.ProjectUserMapper;
 import de.thws.kancli.application.domain.models.ProjectId;
 import de.thws.kancli.application.domain.models.ProjectUser;
@@ -36,9 +38,15 @@ public class ProjectUserRepositoryImpl implements
         if (entity == null || entity.getProjectId() == null || entity.getUserId() == null) {
             throw new IllegalArgumentException("ProjectUser, ProjectId or UserId is null");
         }
+        if (em.find(ProjectEntity.class, entity.getProjectId()) == null) {
+            throw new IllegalArgumentException("Project with id " + projectUser.getProjectId().value() + " does not exist");
+        }
+        if (em.find(UserEntity.class, entity.getUserId()) == null) {
+            throw new IllegalArgumentException("User with id " + projectUser.getUserId().value() + " does not exist");
+        }
         ProjectUserEntity.ProjectUserId id = new ProjectUserEntity.ProjectUserId(entity.getProjectId(), entity.getUserId());
         if (em.find(ProjectUserEntity.class, id) != null) {
-            throw new IllegalArgumentException("ProjectUser with this combination already exists (projectId: " + entity.getProjectId() + ", userId: " + entity.getUserId() + ")");
+            throw new IllegalArgumentException("ProjectUser with this combination already exists (projectId: " + projectUser.getProjectId().value() + ", userId: " + projectUser.getUserId().value() + ")");
         }
         em.persist(entity);
         em.flush();

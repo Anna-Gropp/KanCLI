@@ -4,6 +4,8 @@ import de.thws.kancli.application.domain.models.TaskTag;
 import de.thws.kancli.application.domain.models.TagId;
 import de.thws.kancli.application.domain.models.TaskId;
 import de.thws.kancli.application.domain.results.NoContentResult;
+import de.thws.kancli.adapters.out.persistence.entities.TagEntity;
+import de.thws.kancli.adapters.out.persistence.entities.TaskEntity;
 import de.thws.kancli.adapters.out.persistence.entities.TaskTagEntity;
 import de.thws.kancli.adapters.out.persistence.mappers.TaskTagMapper;
 import de.thws.kancli.application.port.out.tasktag.AddTagToTask;
@@ -36,9 +38,15 @@ public class TaskTagRepositoryImpl implements
         if (entity == null || entity.getTaskId() == null || entity.getTagId() == null) {
             throw new IllegalArgumentException("TaskTag, TaskId or TagId is null");
         }
+        if (em.find(TaskEntity.class, entity.getTaskId()) == null) {
+            throw new IllegalArgumentException("Task with id " + taskTag.getTaskId().value() + " does not exist");
+        }
+        if (em.find(TagEntity.class, entity.getTagId()) == null) {
+            throw new IllegalArgumentException("Tag with id " + taskTag.getTagId().value() + " does not exist");
+        }
         TaskTagEntity.TaskTagId id = new TaskTagEntity.TaskTagId(entity.getTaskId(), entity.getTagId());
         if (em.find(TaskTagEntity.class, id) != null) {
-            throw new IllegalArgumentException("TaskTag with this combination already exists (taskId: " + entity.getTaskId() + ", tagId: " + entity.getTagId() + ")");
+            throw new IllegalArgumentException("TaskTag with this combination already exists (taskId: " + taskTag.getTaskId().value() + ", tagId: " + taskTag.getTagId().value() + ")");
         }
         em.persist(entity);
         em.flush();
