@@ -101,8 +101,8 @@ public class ProjectRepositoryImpl implements
     public ProjectsResult findByUserId(UserId userId, PageRequest pageRequest) {
         return RepositoryPagingUtil.findByAttributePaged(
             em,
-            "SELECT p FROM ProjectEntity p JOIN ProjectUserEntity pu ON pu.projectId = p.id WHERE pu.userId = :userId ORDER BY p.id",
-            "SELECT COUNT(p) FROM ProjectEntity p JOIN ProjectUserEntity pu ON pu.projectId = p.id WHERE pu.userId = :userId",
+            "SELECT p FROM ProjectEntity p JOIN ProjectUserEntity pu ON pu.id.projectId = p.id WHERE pu.id.userId = :userId ORDER BY p.id",
+            "SELECT COUNT(p) FROM ProjectEntity p JOIN ProjectUserEntity pu ON pu.id.projectId = p.id WHERE pu.id.userId = :userId",
             "userId",
             userId.value(),
             pageRequest.offset(),
