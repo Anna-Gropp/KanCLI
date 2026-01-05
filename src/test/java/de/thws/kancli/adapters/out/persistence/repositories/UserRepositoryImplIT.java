@@ -38,19 +38,18 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void createWithIdShouldNotThrow() {
+    public void create_shouldPersistUser_whenNoIdProvided() {
         User user = User.createNew("user", "user@example.com", "pwHash");
         UserResult created = userRepository.create(user);
         UserId id = created.getResult().getId();
         UserResult found = userRepository.findById(id);
-        assertNotNull(found.getResult());
         assertEquals("user", found.getResult().getUsername());
         assertEquals("user@example.com", found.getResult().getEmail());
     }
 
     @Test
     @TestTransaction
-    public void createWithIdShouldThrow() {
+    public void create_shouldFail_whenIdIsProvided() {
         User user = User.reconstitute(
             new UserId(999999L),
             "testUser",
@@ -64,7 +63,7 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void updateWithNonExistingIdShouldThrow() {
+    public void update_shouldFail_whenUserDoesNotExist() {
         User user = User.reconstitute(
             new UserId(999999L),
             "testUser",
@@ -78,14 +77,14 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void updateWithoutIdShouldThrow() {
+    public void update_shouldFail_whenUserHasNoId() {
         User user = User.createNew("noIdUser", "noid@example.com", "pwHash");
         assertThrows(IllegalArgumentException.class, () -> userRepository.update(user));
     }
 
     @Test
     @TestTransaction
-    public void shouldUpdateUser() {
+    public void update_shouldModifyUserFieldsCorrectly() {
         User user = User.createNew("updateUser", "update@example.com", "pwHash");
         UserResult created = userRepository.create(user);
         
@@ -103,7 +102,7 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldDeleteUser() {
+    public void deleteById_shouldRemoveUser() {
         User user = User.createNew("deleteUser", "delete@example.com", "pwHash");
         UserResult created = userRepository.create(user);
         UserId id = created.getResult().getId();
@@ -117,14 +116,14 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void deleteNonExistingUserShouldNotFail() {
+    public void deleteById_shouldNotFail_whenUserDoesNotExist() {
         NoContentResult deleted = userRepository.deleteById(new UserId(99999L));
         assertNotNull(deleted);
     }
 
     @Test
     @TestTransaction
-    public void shouldFindAllUsers() {
+    public void findAll_shouldReturnAllUsers() {
         User user1 = User.createNew("allUsers1", "1@example.com", "pwHash");
         User user2 = User.createNew("allUsers2", "2@example.com", "pwHash");
         userRepository.create(user1);
@@ -140,7 +139,7 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldPageAllUsers() {
+    public void findAll_shouldReturnCorrectPages() {
         for (int i = 1; i <= 15; i++) {
             userRepository.create(User.createNew("user" + i, i + "@example.com", "pwHash"));
         }
@@ -170,7 +169,7 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldFindByUsernameContaining() {
+    public void findByUsernameContaining_shouldReturnMatchingUsers() {
         User user1 = User.createNew("name1", "user1@example.com", "pw1Hash");
         userRepository.create(user1);
 
@@ -189,29 +188,27 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldFindByEmail() {
+    public void findByEmail_shouldReturnUser() {
         User user = User.createNew("emailUser", "email@example.com", "pwHash");
         userRepository.create(user);
 
         UserResult found = userRepository.findByEmail("email@example.com");
-        assertNotNull(found.getResult());
         assertEquals("emailUser", found.getResult().getUsername());
     }
 
     @Test
     @TestTransaction
-    public void shouldFindByUsername() {
+    public void findByUsername_shouldReturnUser() {
         User user = User.createNew("usernameUser", "user@example.com", "pwHash");
         userRepository.create(user);
 
         UserResult found = userRepository.findByUsername("usernameUser");
-        assertNotNull(found.getResult());
         assertEquals("user@example.com", found.getResult().getEmail());
     }
 
     @Test
     @TestTransaction
-    public void shouldNotFindUsersWhenUsernameDoesNotMatch() {
+    public void findByUsernameContaining_shouldReturnEmpty_whenNoMatch() {
         User user = User.createNew("someUser", "user@example.com", "pwHash");
         userRepository.create(user);
 
@@ -221,7 +218,7 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldFindByProjectId() {
+    public void findByProjectId_shouldReturnUsersAssignedToProject() {
         Project project = Project.createNew("ProjectForUsers", "A project to test users");
         ProjectResult createdProject = projectRepository.create(project);
         ProjectId projectId = createdProject.getResult().getId();
@@ -253,10 +250,9 @@ public class UserRepositoryImplIT {
 
     @Test
     @TestTransaction
-    public void shouldFindNoUserByUnknownProjectId() {
+    public void findByProjectId_shouldReturnEmpty_whenProjectUnknown() {
         ProjectId unknownProjectId = new ProjectId(999999L);
         UsersResult result = userRepository.findByProjectId(unknownProjectId, PageRequest.of(0, 10));
-        assertNotNull(result);
         assertTrue(result.getResult().isEmpty());
     }
 }
