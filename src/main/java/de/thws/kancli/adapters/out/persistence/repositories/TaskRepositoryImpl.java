@@ -1,6 +1,8 @@
 package de.thws.kancli.adapters.out.persistence.repositories;
 
+import de.thws.kancli.adapters.out.persistence.entities.TaskCategoryEnum;
 import de.thws.kancli.adapters.out.persistence.entities.TaskEntity;
+import de.thws.kancli.adapters.out.persistence.entities.TaskStateEnum;
 import de.thws.kancli.adapters.out.persistence.mappers.TaskMapper;
 import de.thws.kancli.application.domain.models.Task;
 import de.thws.kancli.application.domain.models.TagId;
@@ -32,7 +34,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
 @ApplicationScoped
-public class TasksRepositoryImpl implements
+public class TaskRepositoryImpl implements
     CreateTask,
     UpdateTask,
     DeleteTask,
@@ -179,12 +181,13 @@ public class TasksRepositoryImpl implements
     @Override
     @Transactional
     public TasksResult findByState(TaskState state, PageRequest pageRequest) {
+        TaskStateEnum persistenceState = TaskStateEnum.valueOf(state.name());
         return RepositoryPagingUtil.findByAttributePaged(
             em,
             "SELECT t FROM TaskEntity t WHERE t.state = :state ORDER BY t.id",
             "SELECT COUNT(t) FROM TaskEntity t WHERE t.state = :state",
             "state",
-            state.name(),
+            persistenceState,
             pageRequest.offset(),
             pageRequest.size(),
             TaskEntity.class,
@@ -196,12 +199,13 @@ public class TasksRepositoryImpl implements
     @Override
     @Transactional
     public TasksResult findByCategory(TaskCategory category, PageRequest pageRequest) {
+        TaskCategoryEnum persistenceCategory = TaskCategoryEnum.valueOf(category.name());
         return RepositoryPagingUtil.findByAttributePaged(
             em,
             "SELECT t FROM TaskEntity t WHERE t.category = :category ORDER BY t.id",
             "SELECT COUNT(t) FROM TaskEntity t WHERE t.category = :category",
             "category",
-            category.name(),
+            persistenceCategory,
             pageRequest.offset(),
             pageRequest.size(),
             TaskEntity.class,
