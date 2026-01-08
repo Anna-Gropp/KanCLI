@@ -53,7 +53,7 @@ class HypermediaResponseTest {
 	void shouldAddLinkWithParameters() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
 
-		HypermediaResponse<String> result = response.addLink("edit", "/api/resource/1", "PUT");
+		HypermediaResponse<String> result = response.addLink("edit", "/api/resource/1", Method.PUT);
 
 		assertSame(response, result);
 		assertEquals(1, response.getLinks().size());
@@ -61,7 +61,7 @@ class HypermediaResponseTest {
 		Link addedLink = response.getLinks().getFirst();
 		assertEquals("edit", addedLink.rel());
 		assertEquals("/api/resource/1", addedLink.href());
-		assertEquals("PUT", addedLink.method());
+		assertEquals(Method.PUT, addedLink.method());
 		assertNull(addedLink.title());
 	}
 
@@ -84,9 +84,9 @@ class HypermediaResponseTest {
 		HypermediaResponse<String> response = new HypermediaResponse<>("data");
 
 		HypermediaResponse<String> result = response
-				.addLink("self", "/api/resource/1", "GET")
-				.addLink("edit", "/api/resource/1", "PUT")
-				.addLink("delete", "/api/resource/1", "DELETE");
+				.addLink("self", "/api/resource/1", Method.GET)
+				.addLink("edit", "/api/resource/1", Method.PUT)
+				.addLink("delete", "/api/resource/1", Method.DELETE);
 
 		assertSame(response, result);
 		assertEquals(3, response.getLinks().size());
