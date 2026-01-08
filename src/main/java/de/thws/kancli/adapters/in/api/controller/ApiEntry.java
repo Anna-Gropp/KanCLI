@@ -1,4 +1,4 @@
-package de.thws.kancli.adapters.in.api.controllers;
+package de.thws.kancli.adapters.in.api.controller;
 
 import de.thws.kancli.adapters.in.api.LinkBuilder;
 import de.thws.kancli.adapters.in.api.dto.*;

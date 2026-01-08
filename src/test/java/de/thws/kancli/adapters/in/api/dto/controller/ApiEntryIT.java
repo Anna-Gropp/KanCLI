@@ -1,4 +1,4 @@
-package de.thws.kancli.adapters.in.api.dto.controllers;
+package de.thws.kancli.adapters.in.api.dto.controller;
 
 import de.thws.kancli.adapters.in.api.dto.APIPath;
 import org.junit.jupiter.api.Test;
