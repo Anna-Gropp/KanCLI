@@ -1,5 +1,6 @@
 package de.thws.kancli.adapters.in.api;
 
+import de.thws.kancli.adapters.in.api.dto.APIPath;
 import de.thws.kancli.adapters.in.api.dto.Link;
 import de.thws.kancli.adapters.in.api.dto.Method;
 import de.thws.kancli.application.port.out.Page;
@@ -33,6 +34,14 @@ public record LinkBuilder(UriInfo uriInfo) {
 				.path(path)
 				.build()
 				.toString();
+	}
+
+	public String buildUri(APIPath path) {
+		return buildUri(path.toString());
+	}
+
+	public String buildUri(APIPath base, APIPath path) {
+		return buildUri("" + base + path);
 	}
 
 	public String buildUri(String path, Object... params) {

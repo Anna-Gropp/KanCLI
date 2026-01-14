@@ -14,22 +14,21 @@ import java.util.List;
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public class ApiEntry {
-
 	@GET
 	public HypermediaResponse<Void> getEntryPoint(@Context UriInfo uriInfo) {
 		LinkBuilder lb = new LinkBuilder(uriInfo);
 
 		HypermediaResponse<Void> response = new HypermediaResponse<>();
 		response.setLinks(List.of(
-				new Link("self", lb.buildUri("/api"), Method.GET),
-				new Link("users", lb.buildUri("/api/users"), Method.GET, "List all users"),
-				new Link("create-user", lb.buildUri("/api/users"), Method.POST, "Create a new user"),
-				new Link("projects", lb.buildUri("/api/projects"), Method.GET, "List all projects"),
-				new Link("create-project", lb.buildUri("/api/projects"), Method.POST, "Create a new project"),
-				new Link("tasks", lb.buildUri("/api/tasks"), Method.GET, "List all tasks"),
-				new Link("create-task", lb.buildUri("/api/tasks"), Method.POST, "Create a new task"),
-				new Link("tags", lb.buildUri("/api/tags"), Method.GET, "List all tags"),
-				new Link("create-tag", lb.buildUri("/api/tags"), Method.POST, "Create a new tag")
+				new Link("self", lb.buildUri(APIPath.BASE), Method.GET),
+				new Link("users", lb.buildUri(APIPath.BASE, APIPath.USER), Method.GET, "List all users"),
+				new Link("create-user", lb.buildUri(APIPath.BASE, APIPath.USER), Method.POST, "Create a new user"),
+				new Link("projects", lb.buildUri(APIPath.BASE, APIPath.PROJECT), Method.GET, "List all projects"),
+				new Link("create-project", lb.buildUri(APIPath.BASE, APIPath.PROJECT), Method.POST, "Create a new project"),
+				new Link("tasks", lb.buildUri(APIPath.BASE, APIPath.TASK), Method.GET, "List all tasks"),
+				new Link("create-task", lb.buildUri(APIPath.BASE, APIPath.TASK), Method.POST, "Create a new task"),
+				new Link("tags", lb.buildUri(APIPath.BASE, APIPath.TAG), Method.GET, "List all tags"),
+				new Link("create-tag", lb.buildUri(APIPath.BASE, APIPath.TAG), Method.POST, "Create a new tag")
 		));
 
 		return response;
