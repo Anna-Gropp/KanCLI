@@ -35,8 +35,46 @@ public class TaskService {
         return r != null && !r.isEmpty();
     }
 
+    //fail Helper
+    static Result.Failure<Task> projectNotFound(ProjectId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "Project not found: " + id.value());
+    }
 
-// Create task: Creates a new task -> Checks rules
+    static Result.Failure<Task> userNotFound(UserId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "User not found: " + id.value());
+    }
+
+    static <T> Result.Failure<T> taskNotFound(TaskId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "Task not found: " + id.value());
+    }
+
+    static Result.Failure<Task> taskCouldNotBeCreated() {
+        return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task could not be created");
+    }
+
+    static Result.Failure<Task> taskCouldNotBeUpdated(String msg) {
+        return new Result.Failure<>(Result.ERROR.CONFLICT.name(), msg);
+    }
+
+    //validation helper
+    private static Result.Failure<Task> validateProjectExists(ProjectRepositoryImpl projectRepo, ProjectId projectId) {
+        if (!hasProject(projectRepo.findById(projectId))) {
+            return projectNotFound(projectId);
+        }
+        return null;
+    }
+
+    private static Result.Failure<Task> validateAssigneeExists(UserRepositoryImpl userRepo, UserId assigneeId) {
+        if (assigneeId != null && !hasUser(userRepo.findById(assigneeId))) {
+            return userNotFound(assigneeId);
+        }
+        return null;
+    }
+
+    // Create task: Creates a new task -> Checks rules
 
     @ApplicationScoped
     public static class CreateTaskHandler implements CreateTask {
@@ -55,15 +93,15 @@ public class TaskService {
         public Result<Task> execute(CreateTaskCommand command) {
 
             // 1) project must exist
-            if (!hasProject(projectRepo.findById(command.projectId()))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Project not found: " + command.projectId().value());
+            Result.Failure<Task> projectFailure = validateProjectExists(projectRepo, command.projectId());
+            if (projectFailure != null) {
+                return projectFailure;
             }
 
             // 2) assignee must exist (if specified)
-            if (command.assignedUserId() != null && !hasUser(userRepo.findById(command.assignedUserId()))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "User not found: " + command.assignedUserId().value());
+            Result.Failure<Task> assigneeFailure = validateAssigneeExists(userRepo, command.assignedUserId());
+            if (assigneeFailure != null) {
+                return assigneeFailure;
             }
 
             try {
@@ -77,8 +115,9 @@ public class TaskService {
 
                 TaskResult created = taskRepo.create(toCreate);
                 if (!hasTask(created)) {
-                    return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task could not be created");
+                    return taskCouldNotBeCreated();
                 }
+
 
                 return new Result.Success<>(created.getResult());
 
@@ -101,9 +140,9 @@ public class TaskService {
         public Result<Task> execute(TaskId id) {
             TaskResult r = taskRepo.findById(id);
             if (!hasTask(r)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + id.value());
+                return taskNotFound(id);
             }
+
             return new Result.Success<>(r.getResult());
         }
     }
@@ -159,9 +198,9 @@ public class TaskService {
 
             TaskResult existingRes = taskRepo.findById(command.taskId());
             if (!hasTask(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + command.taskId().value());
+                return taskNotFound(command.taskId());
             }
+
 
             Task task = existingRes.getResult();
 
@@ -178,8 +217,9 @@ public class TaskService {
 
                 TaskResult updated = taskRepo.update(task);
                 if (!hasTask(updated)) {
-                    return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task could not be updated");
+                    return taskCouldNotBeUpdated("Task could not be updated");
                 }
+
 
                 return new Result.Success<>(updated.getResult());
 
@@ -204,9 +244,9 @@ public class TaskService {
 
             TaskResult existingRes = taskRepo.findById(command.taskId());
             if (!hasTask(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + command.taskId().value());
+                return taskNotFound(command.taskId());
             }
+
 
             Task task = existingRes.getResult();
             try {
@@ -214,8 +254,9 @@ public class TaskService {
 
                 TaskResult updated = taskRepo.update(task);
                 if (!hasTask(updated)) {
-                    return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task state could not be updated");
+                    return taskCouldNotBeUpdated("Task state could not be updated");
                 }
+
 
                 return new Result.Success<>(updated.getResult());
 
@@ -243,13 +284,11 @@ public class TaskService {
 
             TaskResult existingRes = taskRepo.findById(command.taskId());
             if (!hasTask(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + command.taskId().value());
+                return taskNotFound(command.taskId());
             }
 
             if (!hasUser(userRepo.findById(command.userId()))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "User not found: " + command.userId().value());
+                return userNotFound(command.userId());
             }
 
             Task task = existingRes.getResult();
@@ -257,7 +296,7 @@ public class TaskService {
 
             TaskResult updated = taskRepo.update(task);
             if (!hasTask(updated)) {
-                return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task could not be assigned");
+                return taskCouldNotBeUpdated("Task could not be assigned");
             }
 
             return new Result.Success<>(updated.getResult());
@@ -279,8 +318,7 @@ public class TaskService {
 
             TaskResult existingRes = taskRepo.findById(id);
             if (!hasTask(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + id.value());
+                return taskNotFound(id);
             }
 
             Task task = existingRes.getResult();
@@ -288,7 +326,7 @@ public class TaskService {
 
             TaskResult updated = taskRepo.update(task);
             if (!hasTask(updated)) {
-                return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Task could not be unassigned");
+                return taskCouldNotBeUpdated("Task could not be unassigned");
             }
 
             return new Result.Success<>(updated.getResult());
@@ -310,9 +348,9 @@ public class TaskService {
 
             TaskResult existingRes = taskRepo.findById(id);
             if (!hasTask(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + id.value());
+                return taskNotFound(id);
             }
+
 
             taskRepo.deleteById(id);
             return new Result.Success<>(null);
