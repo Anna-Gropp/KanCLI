@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UserServiceTest {
 
-//  injection helper -> Injects dependencies via reflection
+    //  injection helper -> Injects dependencies via reflection
     private static void inject(Object target, String fieldName, Object value) {
         try {
             Field f = target.getClass().getDeclaredField(fieldName);
@@ -55,8 +55,8 @@ class UserServiceTest {
     }
 
 
-// Fakes
-//In-Memory Fake for UserRepositoryImpl. -> Simulates repository behavior
+    // Fakes
+    //In-Memory Fake for UserRepositoryImpl. -> Simulates repository behavior
 
     static class FakeUserRepository extends UserRepositoryImpl {
 
@@ -155,6 +155,7 @@ class UserServiceTest {
             return r;
         }
 
+        // Returns only the requested page (slice) from the list
         private List<User> slice(List<User> items, PageRequest pr) {
             int from = Math.min(pr.offset(), items.size());
             int to = Math.min(from + pr.size(), items.size());
@@ -163,7 +164,6 @@ class UserServiceTest {
     }
 
 
-// Create user tests -> Tests user creation
     @Nested
     class CreateUserTests {
 
@@ -237,7 +237,6 @@ class UserServiceTest {
     }
 
 
-// Get user tests -> Tests user found / not found
     @Nested
     class GetUserTests {
 
@@ -269,7 +268,6 @@ class UserServiceTest {
     }
 
 
-// Get all users tests -> Tests filtering and pagination
     @Nested
     class GetAllUsersTests {
 
@@ -330,7 +328,6 @@ class UserServiceTest {
         }
     }
 
-// Update user tests -> Tests successful update + error cases
     @Nested
     class UpdateUserTests {
 
@@ -414,7 +411,6 @@ class UserServiceTest {
     }
 
 
-// Delete user tests -> Tests delete success / not found
     @Nested
     class DeleteUserTests {
 

@@ -51,6 +51,37 @@ public class ProjectService {
         return s == null || s.isBlank();
     }
 
+    private static Result.Failure<Project> projectNameAlreadyExists(String name) {
+        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
+                "Project name already exists: " + name);
+    }
+
+    private static Result.Failure<Project> userIdMustNotBeNull() {
+        return new Result.Failure<>(Result.ERROR.VALIDATION_ERROR.name(),
+                "UserId must not be null");
+    }
+
+    private static Result.Failure<Project> userAssignedTwice(UserId uid) {
+        return new Result.Failure<>(Result.ERROR.CONFLICT.name(),
+                "Cannot assign same user twice: " + uid.value());
+    }
+
+    private static Result.Failure<Project> userNotFound(UserId uid) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "User not found: " + uid.value());
+    }
+
+    private static Result.Failure<Project> validateUniqueProjectName(ProjectRepositoryImpl projectRepo, String name) {
+        if (!isBlank(name) && hasProject(projectRepo.findByName(name))) {
+            return projectNameAlreadyExists(name);
+        }
+        return null;
+    }
+
+    private static List<UserId> getInitialUserIds(CreateProject.CreateProjectCommand command) {
+        return command.initialUserIds() != null ? command.initialUserIds() : List.of();
+    }
+
     //Creates a new project with enforced Rules
     @ApplicationScoped
     public static class CreateProjectHandler implements CreateProject {
@@ -68,32 +99,28 @@ public class ProjectService {
         @Transactional
         public Result<Project> execute(CreateProjectCommand command) {
 
-            // 1) Unique project name
-            if (!isBlank(command.name()) && hasProject(projectRepo.findByName(command.name()))) {
-                return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                        "Project name already exists: " + command.name());
+            Result.Failure<Project> nameFailure = validateUniqueProjectName(projectRepo, command.name());
+            if (nameFailure != null) {
+                return nameFailure;
             }
 
-            // 2) Validate user IDs (exist) + no duplicates
-            List<UserId> initialUserIds = command.initialUserIds() != null ? command.initialUserIds() : List.of();
+            List<UserId> initialUserIds = getInitialUserIds(command);
+
 
             Set<UserId> seen = new HashSet<>();
             for (UserId uid : initialUserIds) {
                 if (uid == null) {
-                    return new Result.Failure<>(Result.ERROR.VALIDATION_ERROR.name(), "UserId must not be null");
+                    return userIdMustNotBeNull();
                 }
                 if (!seen.add(uid)) {
-                    return new Result.Failure<>(Result.ERROR.CONFLICT.name(),
-                            "Cannot assign same user twice: " + uid.value());
+                    return userAssignedTwice(uid);
                 }
                 if (!hasUser(userRepo.findById(uid))) {
-                    return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                            "User not found: " + uid.value());
+                    return userNotFound(uid);
                 }
             }
 
             try {
-                // Create + persist project
                 Project toCreate = Project.createNew(command.name(), command.description());
                 ProjectResult created = projectRepo.create(toCreate);
 
@@ -148,9 +175,11 @@ public class ProjectService {
         public Page<Project> execute(GetAllProjectsQuery query) {
 
             PageRequest pr = query.pageRequest();
-            ProjectsResult r = (query.nameFilter() != null && !query.nameFilter().isBlank())
-                    ? projectRepo.findByNameContaining(query.nameFilter(), pr)
-                    : projectRepo.findAll(pr);
+            ProjectsResult r = projectRepo.findAll(pr);
+            if (query.nameFilter() != null && !query.nameFilter().isBlank()) {
+                r = projectRepo.findByNameContaining(query.nameFilter(), pr);
+            }
+
 
             long total = r.getTotalNumberOfResult();
             int totalPages = (int) Math.ceil((double) total / (double) pr.size());

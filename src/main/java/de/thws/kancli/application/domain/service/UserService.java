@@ -25,7 +25,23 @@ public class UserService {
         return r != null && !r.isEmpty();
     }
 
-//Checks username and email uniqueness
+    // extracted helpers (keep execute() shorter)
+    static Result.Failure<User> usernameAlreadyExists(String username) {
+        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
+                "Username already exists: " + username);
+    }
+
+    static Result.Failure<User> emailAlreadyExists(String email) {
+        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
+                "Email already exists: " + email);
+    }
+
+    static Result.Failure<User> userNotFound(UserId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "User not found: " + id.value());
+    }
+
+    //Checks username and email uniqueness
     @ApplicationScoped
     public static class CreateUserHandler implements CreateUser {
 
@@ -41,14 +57,12 @@ public class UserService {
 
             // Username uniqueness (existsByUsername replacement)
             if (UserService.hasUser(userRepo.findByUsername(command.username()))) {
-                return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                        "Username already exists: " + command.username());
+                return UserService.usernameAlreadyExists(command.username());
             }
 
             // Email uniqueness (existsByEmail replacement)
             if (UserService.hasUser(userRepo.findByEmail(command.email()))) {
-                return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                        "Email already exists: " + command.email());
+                return UserService.emailAlreadyExists(command.email());
             }
 
             try {
@@ -68,7 +82,7 @@ public class UserService {
     }
 
 
-//Fetches user by ID
+    //Fetches user by ID
     @ApplicationScoped
     public static class GetUserHandler implements GetUser {
 
@@ -79,15 +93,14 @@ public class UserService {
         public Result<User> execute(UserId id) {
             UserResult res = userRepo.findById(id);
             if (!UserService.hasUser(res)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "User not found: " + id.value());
+                return UserService.userNotFound(id);
             }
             return new Result.Success<>(res.getResult());
         }
     }
 
 
-//Fetches all users with or without filter
+    //Fetches all users with or without filter
     @ApplicationScoped
     public static class GetAllUsersHandler implements GetAllUsers {
 
@@ -97,19 +110,21 @@ public class UserService {
         @Override
         public Page<User> execute(GetAllUsersQuery query) {
             var pr = query.pageRequest();
-            var r = (query.usernameFilter() != null && !query.usernameFilter().isBlank())
-                    ? userRepo.findByUsernameContaining(query.usernameFilter(), pr)
-                    : userRepo.findAll(pr);
+            var r = userRepo.findAll(pr);
+
+            if (query.usernameFilter() != null && !query.usernameFilter().isBlank()) {
+                r = userRepo.findByUsernameContaining(query.usernameFilter(), pr);
+            }
 
             long total = r.getTotalNumberOfResult();
             int totalPages = (int) Math.ceil((double) total / (double) pr.size());
 
             return new Page<>(r.getResult(), pr.page(), pr.size(), total, totalPages);
-        }
-    }
+        }}
 
 
-    //Checks if the user exists and updates user data and password -> Returns success or error
+
+        //Checks if the user exists and updates user data and password -> Returns success or error
     @ApplicationScoped
     public static class UpdateUserHandler implements UpdateUser {
 
@@ -125,8 +140,7 @@ public class UserService {
 
             UserResult existingRes = userRepo.findById(command.userId());
             if (!UserService.hasUser(existingRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "User not found: " + command.userId().value());
+                return UserService.userNotFound(command.userId());
             }
 
             User user = existingRes.getResult();
@@ -135,8 +149,7 @@ public class UserService {
                 if (command.username() != null) {
                     if (!user.getUsername().equals(command.username())
                             && UserService.hasUser(userRepo.findByUsername(command.username()))) {
-                        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                                "Username already exists: " + command.username());
+                        return UserService.usernameAlreadyExists(command.username());
                     }
                     user.updateUsername(command.username());
                 }
@@ -144,8 +157,7 @@ public class UserService {
                 if (command.email() != null) {
                     if (!user.getEmail().equals(command.email())
                             && UserService.hasUser(userRepo.findByEmail(command.email()))) {
-                        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                                "Email already exists: " + command.email());
+                        return UserService.emailAlreadyExists(command.email());
                     }
                     user.updateEmail(command.email());
                 }

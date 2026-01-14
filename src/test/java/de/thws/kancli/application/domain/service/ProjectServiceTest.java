@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class ProjectServiceTest {
 
-// In-memory fakes
-//In-memory replacement for ProjectRepositoryImpl
+    // In-memory fakes
+    //In-memory replacement for ProjectRepositoryImpl
     static class FakeProjectRepo extends ProjectRepositoryImpl {
         private long seq = 1;
         private final Map<Long, Project> byId = new HashMap<>();
@@ -118,7 +118,7 @@ public class ProjectServiceTest {
         }
     }
 
-//In-memory replacement for ProjectUserRepositoryImpl
+    //In-memory replacement for ProjectUserRepositoryImpl
     static class FakeProjectUserRepo extends ProjectUserRepositoryImpl {
         private final Set<String> assignments = new HashSet<>();
         int saveCalls = 0;
@@ -158,7 +158,7 @@ public class ProjectServiceTest {
         }
     }
 
-//In-memory replacement for TaskRepositoryImpl.
+    //In-memory replacement for TaskRepositoryImpl.
     static class FakeTaskRepo extends TaskRepositoryImpl {
         int deleteByProjectCalls = 0;
         ProjectId lastDeletedProjectId;
@@ -172,7 +172,7 @@ public class ProjectServiceTest {
     }
 
 
-// Helpers
+    // Helpers
     private static User user(long id, String name) {
         return User.reconstitute(
                 UserId.of(id),
@@ -187,7 +187,6 @@ public class ProjectServiceTest {
     private static ProjectId pid(long id) { return ProjectId.of(id); }
     private static UserId uid(long id) { return UserId.of(id); }
 
-// Tests: Create project
 
     @Test
     void createProject_withoutUsers_success() {
@@ -273,7 +272,6 @@ public class ProjectServiceTest {
         assertEquals(Result.ERROR.ALREADY_EXISTS.name(), res.getErrorCode().orElseThrow());
     }
 
-// Tests: Assign user
 
     @Test
     void assignUser_success() {
@@ -369,7 +367,6 @@ public class ProjectServiceTest {
         assertEquals(Result.ERROR.ALREADY_EXISTS.name(), res.getErrorCode().orElseThrow());
     }
 
-// Tests: Remove user
 
     @Test
     void removeUser_success() {
@@ -418,7 +415,6 @@ public class ProjectServiceTest {
         assertEquals(0, projectUserRepo.deleteCalls);
     }
 
-// Tests: Get project users
 
     @Test
     void getProjectUsers_success() {
@@ -439,7 +435,6 @@ public class ProjectServiceTest {
         assertEquals(1, res.getValue().orElseThrow().size());
     }
 
-// Tests: Delete project (cascade)
 
     @Test
     void deleteProject_cascade() {
