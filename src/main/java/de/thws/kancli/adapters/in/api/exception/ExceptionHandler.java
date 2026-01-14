@@ -5,6 +5,7 @@ import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.UriInfo;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
@@ -23,20 +24,19 @@ public class ExceptionHandler implements ExceptionMapper<Exception> {
 		String instance = uriInfo.getRequestUri().toString();
 
 		if (exception instanceof NotFoundException) {
-			return buildResponse(404, "Not Found", exception.getMessage(), instance);
+			return buildResponse(Status.NOT_FOUND, exception.getMessage(), instance);
 		}
 
 		if (exception instanceof IllegalArgumentException) {
-			return buildResponse(400, "Bad Request", exception.getMessage(), instance);
+			return buildResponse(Status.BAD_REQUEST, exception.getMessage(), instance);
 		}
 
 		LOG.error("Unexpected error", exception);
-		return buildResponse(500, "Internal Server Error",
-				"An unexpected error occurred", instance);
+		return buildResponse(Status.INTERNAL_SERVER_ERROR, "An unexpected error occurred", instance);
 	}
 
-	private Response buildResponse(int status, String title, String detail, String instance) {
-		ProblemDetail problem = ProblemDetail.of(status, title, detail, instance);
+	private Response buildResponse(Status status, String detail, String instance) {
+		ProblemDetail problem = ProblemDetail.of(status, detail, instance);
 		return Response.status(status)
 				.type(MediaType.APPLICATION_JSON)
 				.entity(problem)

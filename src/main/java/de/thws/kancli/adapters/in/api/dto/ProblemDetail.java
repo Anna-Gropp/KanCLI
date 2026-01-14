@@ -1,5 +1,7 @@
 package de.thws.kancli.adapters.in.api.dto;
 
+import jakarta.ws.rs.core.Response.Status;
+
 public record ProblemDetail(
 		String type,
 		String title,
@@ -7,8 +9,15 @@ public record ProblemDetail(
 		String detail,
 		String instance
 ) {
-	public static ProblemDetail of(int status, String title, String detail, String instance) {
-		String type = "about:blank"; // Default per RFC 7807
-		return new ProblemDetail(type, title, status, detail, instance);
+	// Default per RFC 7807
+	public static final String DEFAULT_TYPE = "about:blank";
+	public static ProblemDetail of(Status status, String detail, String instance) {
+		return new ProblemDetail(
+				DEFAULT_TYPE,
+				status.getReasonPhrase(),
+				status.getStatusCode(),
+				detail,
+				instance
+		);
 	}
 }
