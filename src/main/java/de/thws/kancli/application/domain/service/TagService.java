@@ -43,17 +43,45 @@ public class TagService {
         return r != null && !r.isEmpty();
     }
 
-//Checks if a string is null or empty.
+    //Checks if a string is null or empty.
     private static boolean isBlank(String s) {
         return s == null || s.isBlank();
     }
-
-//Updates the task’s updatedAt timestamp without changing its content
+    //Updates the task’s updatedAt timestamp without changing its content
     private static void touchTask(Task task) {
         task.updateDescription(task.getDescription());
     }
 
-// Create tag (unique name)
+    // Fail helpers
+
+    static Result.Failure<Tag> tagNameMustNotBeBlank() {
+        return new Result.Failure<>(Result.ERROR.VALIDATION_ERROR.name(), "Tag name must not be blank");
+    }
+
+    static Result.Failure<Tag> tagNameAlreadyExists(String name) {
+        return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
+                "Tag name already exists: " + name);
+    }
+
+    static <T> Result.Failure<T> tagNotFound(TagId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "Tag not found: " + id.value());
+    }
+
+    static <T> Result.Failure<T> taskNotFound(TaskId id) {
+        return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
+                "Task not found: " + id.value());
+    }
+
+    static Result.Failure<Tag> tagCouldNotBeCreated() {
+        return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Tag could not be created");
+    }
+
+    static Result.Failure<Task> couldNotAddTagToTask() {
+        return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Could not add tag to task");
+    }
+
+    // Create tag (unique name)
     @ApplicationScoped
     public static class CreateTagHandler implements CreateTag {
 
@@ -65,12 +93,11 @@ public class TagService {
         public Result<Tag> execute(String name) {
 
             if (isBlank(name)) {
-                return new Result.Failure<>(Result.ERROR.VALIDATION_ERROR.name(), "Tag name must not be blank");
+                return TagService.tagNameMustNotBeBlank();
             }
 
             if (hasTag(tagRepo.findByName(name))) {
-                return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(),
-                        "Tag name already exists: " + name);
+                return TagService.tagNameAlreadyExists(name);
             }
 
             try {
@@ -79,7 +106,7 @@ public class TagService {
             } catch (IllegalArgumentException e) {
                 return new Result.Failure<>(Result.ERROR.VALIDATION_ERROR.name(), e.getMessage());
             } catch (Exception e) {
-                return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Tag could not be created");
+                return TagService.tagCouldNotBeCreated();
             }
         }
     }
@@ -95,8 +122,7 @@ public class TagService {
         public Result<Tag> execute(TagId id) {
             TagResult r = tagRepo.findById(id);
             if (!hasTag(r)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Tag not found: " + id.value());
+                return tagNotFound(id);
             }
             return new Result.Success<>(r.getResult());
         }
@@ -113,9 +139,12 @@ public class TagService {
         public Page<Tag> execute(GetAllTagsQuery query) {
 
             PageRequest pr = query.pageRequest();
-            TagsResult r = (query.nameFilter() != null && !query.nameFilter().isBlank())
-                    ? tagRepo.findByNameContaining(query.nameFilter(), pr)
-                    : tagRepo.findAll(pr);
+            TagsResult r = tagRepo.findAll(pr);
+
+            if (query.nameFilter() != null && !query.nameFilter().isBlank()) {
+                r = tagRepo.findByNameContaining(query.nameFilter(), pr);
+            }
+
 
             long total = r.getTotalNumberOfResult();
             int totalPages = (int) Math.ceil((double) total / (double) pr.size());
@@ -135,9 +164,9 @@ public class TagService {
         @Transactional
         public Result<Void> execute(TagId id) {
             if (!hasTag(tagRepo.findById(id))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Tag not found: " + id.value());
+                return tagNotFound(id);
             }
+
             tagRepo.deleteById(id);
             return new Result.Success<>(null);
         }
@@ -162,14 +191,13 @@ public class TagService {
 
             TaskResult taskRes = taskRepo.findById(command.taskId());
             if (!hasTask(taskRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + command.taskId().value());
+                return TagService.taskNotFound(command.taskId());
             }
 
             if (!hasTag(tagRepo.findById(command.tagId()))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Tag not found: " + command.tagId().value());
+                return TagService.tagNotFound(command.tagId());
             }
+
 
             // already exists? -> check current tags
             TagsResult existingTags = tagRepo.findByTaskId(command.taskId(), PageRequest.of(0, PageRequest.MAX_SIZE));
@@ -193,12 +221,11 @@ public class TagService {
             } catch (IllegalArgumentException e) {
                 return new Result.Failure<>(Result.ERROR.ALREADY_EXISTS.name(), e.getMessage());
             } catch (Exception e) {
-                return new Result.Failure<>(Result.ERROR.CONFLICT.name(), "Could not add tag to task");
+                return TagService.couldNotAddTagToTask();
             }
         }
     }
 
-// Remove tag from task
     @ApplicationScoped
     public static class RemoveTagFromTaskHandler implements RemoveTagFromTask {
 
@@ -217,13 +244,11 @@ public class TagService {
 
             TaskResult taskRes = taskRepo.findById(taskId);
             if (!hasTask(taskRes)) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + taskId.value());
+                return TagService.taskNotFound(taskId);
             }
 
             if (!hasTag(tagRepo.findById(tagId))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Tag not found: " + tagId.value());
+                return TagService.tagNotFound(tagId);
             }
 
             TagsResult existingTags = tagRepo.findByTaskId(taskId, PageRequest.of(0, PageRequest.MAX_SIZE));
@@ -245,7 +270,7 @@ public class TagService {
         }
     }
 
-// Get task tags: List all tags of a task
+    // Get task tags: List all tags of a task
     @ApplicationScoped
     public static class GetTaskTagsHandler implements GetTaskTags {
 
@@ -259,8 +284,7 @@ public class TagService {
         public Result<List<Tag>> execute(TaskId taskId) {
 
             if (!hasTask(taskRepo.findById(taskId))) {
-                return new Result.Failure<>(Result.ERROR.NOT_FOUND.name(),
-                        "Task not found: " + taskId.value());
+                return TagService.taskNotFound(taskId);
             }
 
             TagsResult r = tagRepo.findByTaskId(taskId, PageRequest.of(0, PageRequest.MAX_SIZE));
