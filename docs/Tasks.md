@@ -177,16 +177,16 @@ Complete README, LaTeX report, and screencast video as per Portfolio 03 and 04 r
 
 ## Quick Reference
 
-| Component | Owner | Key Tasks |
-|-----------|-------|-----------|
-| API DTOs | Emma | C-5 |
-| DTO Mappers | Emma | C-6 |
-| User Controller | Emma | I-1 |
-| Project Controller | Emma | I-2 |
-| Task Controller | Emma | I-3 |
-| Tag Controller | Emma | I-4 |
-| Integration Tests | All | I-5 |
-| Documentation | All | F-DOC-1, F-DOC-2, F-DOC-3 |
+| Component | Owner  | Key Tasks |
+|-----------|--------|-----------|
+| API DTOs | Daniel | C-5 |
+| DTO Mappers | Daniel | C-6 |
+| User Controller | Daniel | I-1 |
+| Project Controller | Daniel | I-2 |
+| Task Controller | Daniel | I-3 |
+| Tag Controller | Daniel | I-4 |
+| Integration Tests | All    | I-5 |
+| Documentation | All    | F-DOC-1, F-DOC-2, F-DOC-3 |
 
 ---
 
