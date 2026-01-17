@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
+import java.util.ArrayList;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
@@ -18,7 +20,7 @@ import static org.hamcrest.Matchers.*;
 public class UserControllerIT {
 
 	private static final String BASE_PATH = APIPath.Path.BASE + APIPath.Path.USER;
-	private static Long createdUserId;
+	private static ArrayList<Integer> UserIds = new ArrayList<>();
 
 	@Test
 	@Order(1)
@@ -52,7 +54,7 @@ public class UserControllerIT {
 				.extract()
 				.header("Location");
 
-		createdUserId = Long.parseLong(location.substring(location.lastIndexOf("/") + 1));
+		UserIds.add(Integer.parseInt(location.substring(location.lastIndexOf("/") + 1)));
 	}
 
 	@Test
@@ -170,13 +172,17 @@ public class UserControllerIT {
 				"password123"
 		);
 
-		given()
+		String location = given()
 				.contentType(ContentType.JSON)
 				.body(request)
 				.when()
 				.post(BASE_PATH)
 				.then()
-				.statusCode(201);
+				.statusCode(201)
+				.extract()
+				.header("Location");
+
+		UserIds.add(Integer.parseInt(location.substring(location.lastIndexOf("/") + 1)));
 
 		given()
 				.queryParam("page", 0)
@@ -196,19 +202,20 @@ public class UserControllerIT {
 	@Test
 	@Order(9)
 	void getUserById_shouldReturnUserWithHATEOASLinks() {
+		var user_id = UserIds.getFirst();
 		given()
 				.when()
-				.get(BASE_PATH + "/{id}", createdUserId)
+				.get(BASE_PATH + "/{id}", user_id)
 				.then()
 				.statusCode(200)
-				.body("data.id", equalTo(createdUserId.intValue()))
+				.body("data.id", equalTo(user_id))
 				.body("data.username", equalTo("testuser"))
 				.body("data.email", equalTo("testuser@example.com"))
 				.body("data.createdAt", notNullValue())
 				.body("links.size()", equalTo(4))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/users/" + createdUserId))
-				.body("links.find { it.rel == 'update' }.href", containsString("/api/users/" + createdUserId))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/users/" + createdUserId))
+				.body("links.find { it.rel == 'self' }.href", containsString("/api/users/" + user_id))
+				.body("links.find { it.rel == 'update' }.href", containsString("/api/users/" + user_id))
+				.body("links.find { it.rel == 'delete' }.href", containsString("/api/users/" + user_id))
 				.body("links.find { it.rel == 'collection' }.href", containsString("/api/users"));
 	}
 
@@ -232,14 +239,15 @@ public class UserControllerIT {
 				null
 		);
 
+		var user_id = UserIds.getFirst();
 		given()
 				.contentType(ContentType.JSON)
 				.body(request)
 				.when()
-				.put(BASE_PATH + "/{id}", createdUserId)
+				.put(BASE_PATH + "/{id}", user_id)
 				.then()
 				.statusCode(200)
-				.body("data.id", equalTo(createdUserId.intValue()))
+				.body("data.id", equalTo(user_id))
 				.body("data.username", equalTo("updateduser"))
 				.body("data.email", equalTo("updated@example.com"))
 				.body("links.size()", equalTo(4));
@@ -258,7 +266,7 @@ public class UserControllerIT {
 				.contentType(ContentType.JSON)
 				.body(request)
 				.when()
-				.put(BASE_PATH + "/{id}", createdUserId)
+				.put(BASE_PATH + "/{id}", UserIds.getFirst())
 				.then()
 				.statusCode(400);
 	}
@@ -285,15 +293,15 @@ public class UserControllerIT {
 	@Test
 	@Order(14)
 	void deleteUser_shouldReturn204() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", createdUserId)
-				.then()
-				.statusCode(204);
+		for (int i: UserIds) {
+			deleteUserFromId(i);
+		}
+	}
 
+	public static void deleteUserFromId(long id) {
 		given()
 				.when()
-				.delete(BASE_PATH + "/{id}", 2)
+				.delete(BASE_PATH + "/{id}", id)
 				.then()
 				.statusCode(204);
 	}
@@ -303,7 +311,7 @@ public class UserControllerIT {
 	void deleteUser_alreadyDeleted_shouldReturn404() {
 		given()
 				.when()
-				.get(BASE_PATH + "/{id}", createdUserId)
+				.get(BASE_PATH + "/{id}", UserIds.getFirst())
 				.then()
 				.statusCode(404);
 	}
