@@ -5,8 +5,4 @@ public record Link(
 		String href,
 		Method method,
 		String title
-) {
-	public Link(String rel, String href, Method method) {
-		this(rel, href, method, null);
-	}
-}
+) {}

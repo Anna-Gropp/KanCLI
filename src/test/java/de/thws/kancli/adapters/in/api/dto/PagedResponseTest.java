@@ -21,8 +21,8 @@ class PagedResponseTest {
 		);
 		List<String> mappedContent = List.of("mapped1", "mapped2");
 		List<Link> links = List.of(
-				new Link("self", "/api/items?page=1", Method.GET),
-				new Link("next", "/api/items?page=2", Method.GET)
+				new Link("self", "/api/items?page=1", Method.GET, null),
+				new Link("next", "/api/items?page=2", Method.GET, null)
 		);
 
 		PagedResponse<String> response = PagedResponse.from(page, mappedContent, links);
@@ -97,8 +97,8 @@ class PagedResponseTest {
 	void shouldSetAndGetLinks() {
 		PagedResponse<String> response = new PagedResponse<>();
 		List<Link> links = List.of(
-				new Link("self", "/api/items", Method.GET),
-				new Link("first", "/api/items?page=0", Method.GET)
+				new Link("self", "/api/items", Method.GET, null),
+				new Link("first", "/api/items?page=0", Method.GET, null)
 		);
 
 		response.setLinks(links);

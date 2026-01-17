@@ -40,7 +40,7 @@ class HypermediaResponseTest {
 	@Test
 	void shouldAddLinkObject() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		Link link = new Link("self", "/api/resource/1", Method.GET);
+		Link link = new Link("self", "/api/resource/1", Method.GET, "Self");
 
 		HypermediaResponse<String> result = response.addLink(link);
 
@@ -68,8 +68,8 @@ class HypermediaResponseTest {
 	@Test
 	void shouldAddMultipleLinks() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		Link link1 = new Link("self", "/api/resource/1", Method.GET);
-		Link link2 = new Link("edit", "/api/resource/1", Method.PUT);
+		Link link1 = new Link("self", "/api/resource/1", Method.GET, "Self");
+		Link link2 = new Link("edit", "/api/resource/1", Method.PUT, "Edit");
 
 		response.addLink(link1)
 				.addLink(link2);
@@ -84,9 +84,9 @@ class HypermediaResponseTest {
 		HypermediaResponse<String> response = new HypermediaResponse<>("data");
 
 		HypermediaResponse<String> result = response
-				.addLink("self", "/api/resource/1", Method.GET)
-				.addLink("edit", "/api/resource/1", Method.PUT)
-				.addLink("delete", "/api/resource/1", Method.DELETE);
+				.addLink("self", "/api/resource/1", Method.GET, "Self")
+				.addLink("edit", "/api/resource/1", Method.PUT, "Edit")
+				.addLink("delete", "/api/resource/1", Method.DELETE, "Delete");
 
 		assertSame(response, result);
 		assertEquals(3, response.getLinks().size());
@@ -96,8 +96,8 @@ class HypermediaResponseTest {
 	void shouldSetLinks() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
 		List<Link> links = List.of(
-				new Link("self", "/api/resource/1", Method.GET),
-				new Link("edit", "/api/resource/1", Method.PUT)
+				new Link("self", "/api/resource/1", Method.GET, "Self"),
+				new Link("edit", "/api/resource/1", Method.PUT, "Edit")
 		);
 
 		response.setLinks(links);
@@ -108,10 +108,10 @@ class HypermediaResponseTest {
 	@Test
 	void shouldReplaceLinksWhenSet() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
-		response.addLink("initial", "/api/initial", Method.GET);
+		response.addLink("initial", "/api/initial", Method.GET, "init");
 
 		List<Link> newLinks = List.of(
-				new Link("self", "/api/resource/1", Method.GET)
+				new Link("self", "/api/resource/1", Method.GET, "Self")
 		);
 		response.setLinks(newLinks);
 

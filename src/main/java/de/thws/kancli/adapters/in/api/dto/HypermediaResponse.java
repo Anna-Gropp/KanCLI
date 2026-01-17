@@ -19,8 +19,8 @@ public class HypermediaResponse<T> {
 		return this;
 	}
 
-	public HypermediaResponse<T> addLink(String rel, String href, Method method) {
-		return addLink(new Link(rel, href, method));
+	public HypermediaResponse<T> addLink(String rel, String href, Method method, String title) {
+		return addLink(new Link(rel, href, method, title));
 	}
 
 	public T getData() {

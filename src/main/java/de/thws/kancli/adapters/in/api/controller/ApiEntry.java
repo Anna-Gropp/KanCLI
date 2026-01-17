@@ -20,7 +20,7 @@ public class ApiEntry {
 
 		HypermediaResponse<Void> response = new HypermediaResponse<>();
 		response.setLinks(List.of(
-				new Link("self", lb.buildUri(APIPath.BASE), Method.GET),
+				new Link("self", lb.buildUri(APIPath.BASE), Method.GET, "self"),
 				new Link("users", lb.buildUri(APIPath.BASE, APIPath.USER), Method.GET, "List all users"),
 				new Link("create-user", lb.buildUri(APIPath.BASE, APIPath.USER), Method.POST, "Create a new user"),
 				new Link("projects", lb.buildUri(APIPath.BASE, APIPath.PROJECT), Method.GET, "List all projects"),

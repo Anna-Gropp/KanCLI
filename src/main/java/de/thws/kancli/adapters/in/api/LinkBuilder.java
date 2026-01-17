@@ -13,11 +13,12 @@ import java.util.Map;
 
 public record LinkBuilder(UriInfo uriInfo) {
 
-	private static Link buildLink(String rel, UriBuilder builder, int page) {
+	private static Link buildLink(String rel, UriBuilder builder, int page, String title) {
 		return new Link(
 				rel,
 				buildPage(builder, page),
-				Method.GET
+				Method.GET,
+				title
 		);
 	}
 
@@ -53,7 +54,7 @@ public record LinkBuilder(UriInfo uriInfo) {
 	}
 
 	public Link self(String path) {
-		return new Link("self", buildUri(path), Method.GET);
+		return new Link("self", buildUri(path), Method.GET, "self");
 	}
 
 	public List<Link> paginationLinks(
@@ -68,19 +69,19 @@ public record LinkBuilder(UriInfo uriInfo) {
 				.queryParam("size", page.pageSize());
 		queryParams.forEach(builder::queryParam);
 
-		links.add(buildLink("self", builder, page.pageNumber()));
-		links.add(buildLink("first", builder, 0));
+		links.add(buildLink("self", builder, page.pageNumber(), "Self"));
+		links.add(buildLink("first", builder, 0, "First Page"));
 
 		if (page.totalPages() > 0) {
-			links.add(buildLink("last", builder, page.totalPages() - 1));
+			links.add(buildLink("last", builder, page.totalPages() - 1, "Last Page"));
 		}
 
 		if (page.hasPrevious()) {
-			links.add(buildLink("prev", builder, page.pageNumber() - 1));
+			links.add(buildLink("prev", builder, page.pageNumber() - 1, "Previous Page"));
 		}
 
 		if (page.hasNext()) {
-			links.add(buildLink("next", builder, page.pageNumber() + 1));
+			links.add(buildLink("next", builder, page.pageNumber() + 1, "Next Page"));
 		}
 
 		return links;
