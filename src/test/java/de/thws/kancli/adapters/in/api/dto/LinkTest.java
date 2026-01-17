@@ -18,11 +18,13 @@ class LinkTest {
 
 	@Test
 	void shouldCreateLinkWithoutTitle() {
-		Link link = new Link("edit", "/api/users/1", Method.PUT);
+		String[] def = {"edit", "/api/users/1", null};
+		var method = Method.PUT;
+		Link link = new Link(def[0], def[1], method, def[2]);
 
-		assertEquals("edit", link.rel());
-		assertEquals("/api/users/1", link.href());
-		assertEquals(Method.PUT, link.method());
+		assertEquals(def[0], link.rel());
+		assertEquals(def[1], link.href());
+		assertEquals(method, link.method());
 		assertNull(link.title());
 	}
 

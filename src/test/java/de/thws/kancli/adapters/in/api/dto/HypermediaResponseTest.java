@@ -52,17 +52,19 @@ class HypermediaResponseTest {
 	@Test
 	void shouldAddLinkWithParameters() {
 		HypermediaResponse<String> response = new HypermediaResponse<>();
+		String[] def = {"edit", "/api/resource", "Edit Resource"};
+		var method = Method.PUT;
 
-		HypermediaResponse<String> result = response.addLink("edit", "/api/resource/1", Method.PUT);
+		HypermediaResponse<String> result = response.addLink(def[0], def[1], method, def[2]);
 
 		assertSame(response, result);
 		assertEquals(1, response.getLinks().size());
 
 		Link addedLink = response.getLinks().getFirst();
-		assertEquals("edit", addedLink.rel());
-		assertEquals("/api/resource/1", addedLink.href());
-		assertEquals(Method.PUT, addedLink.method());
-		assertNull(addedLink.title());
+		assertEquals(def[0], addedLink.rel());
+		assertEquals(def[1], addedLink.href());
+		assertEquals(method, addedLink.method());
+		assertEquals(def[2], addedLink.title());
 	}
 
 	@Test
