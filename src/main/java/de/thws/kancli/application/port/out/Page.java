@@ -10,7 +10,8 @@ public record Page<T>(
 		int totalPages
 ) {
 	public boolean hasNext() {
-		return pageNumber < totalPages - 1;
+		return pageNumber != totalPages;
+//		return pageNumber < totalPages - 1;
 	}
 
 	public boolean hasPrevious() {
