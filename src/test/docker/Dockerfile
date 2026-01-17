@@ -1,10 +1,10 @@
-FROM eclipse-temurin:22-jre-alpine
+FROM eclipse-temurin:21-jre
 
 LABEL maintainer="KanCLI Team"
 LABEL description="KanCLI - Kanban CLI Application"
 
 # Create app user
-RUN addgroup -g 1001 app && adduser -u 1001 -G app -s /bin/sh -D app
+RUN groupadd -g 1001 app && useradd -u 1001 -g app -s /bin/sh -m app
 
 # Set working directory
 WORKDIR /app
