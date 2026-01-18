@@ -1,10 +1,12 @@
 package de.thws.kancli.adapters.in.api;
 
-import jakarta.ws.rs.core.EntityTag;
-import jakarta.ws.rs.core.Response;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.container.ContainerResponseFilter;
+import jakarta.ws.rs.core.EntityTag;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 
 import java.nio.charset.StandardCharsets;
@@ -13,6 +15,9 @@ import java.util.Base64;
 
 @Provider
 public class CacheFilter implements ContainerResponseFilter {
+
+    @Inject
+    ObjectMapper objectMapper;
 
     @Override
     public void filter(ContainerRequestContext requestContext,
@@ -33,7 +38,7 @@ public class CacheFilter implements ContainerResponseFilter {
         responseContext.getHeaders().putSingle("ETag", etag);
 
         String ifNoneMatch = requestContext.getHeaderString("If-None-Match");
-        if (ifNoneMatch != null && ifNoneMatch.contains(etag.toString())) {
+        if (ifNoneMatch != null && etag.equals(new EntityTag(ifNoneMatch, true))) {
             responseContext.setStatusInfo(Response.Status.NOT_MODIFIED);
             responseContext.setEntity(null);
             return;
@@ -48,10 +53,11 @@ public class CacheFilter implements ContainerResponseFilter {
     }
 
 
-        private String generateETag(Object entity) {
+    private String generateETag(Object entity) {
         try {
+            String json = objectMapper.writeValueAsString(entity);
             MessageDigest md = MessageDigest.getInstance("MD5");
-            byte[] digest = md.digest(entity.toString().getBytes(StandardCharsets.UTF_8));
+            byte[] digest = md.digest(json.getBytes(StandardCharsets.UTF_8));
             return Base64.getEncoder().encodeToString(digest);
         } catch (Exception e) {
             return String.valueOf(entity.hashCode());
