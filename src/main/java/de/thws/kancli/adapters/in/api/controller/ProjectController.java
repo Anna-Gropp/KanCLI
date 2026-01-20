@@ -137,7 +137,7 @@ public class ProjectController {
 				yield Response.created(location).entity(response).build();
 			}
 			case Result.Failure<Project> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -173,7 +173,7 @@ public class ProjectController {
 		return switch (result) {
 			case Result.Success<Void> ignored -> Response.noContent().build();
 			case Result.Failure<Void> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -193,14 +193,6 @@ public class ProjectController {
 						.map(user -> {
 							UserData userData = userMapper.toDTO(user);
 							HypermediaResponse<UserData> userResponse = new HypermediaResponse<>(userData);
-
-							// Add links to each user
-							userResponse.addLink(
-									"self",
-									linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.USER + "/{id}", userData.id()),
-									Method.GET,
-									"Self"
-							);
 
 							userResponse.addLink(
 									"remove",
@@ -247,7 +239,7 @@ public class ProjectController {
 				yield Response.ok(response).build();
 			}
 			case Result.Failure<List<User>> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -303,7 +295,7 @@ public class ProjectController {
 				yield Response.status(Status.CREATED).entity(response).build();
 			}
 			case Result.Failure<ProjectUser> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -320,7 +312,7 @@ public class ProjectController {
 		return switch (result) {
 			case Result.Success<Void> ignored -> Response.noContent().build();
 			case Result.Failure<Void> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -338,7 +330,7 @@ public class ProjectController {
 				yield Response.ok(response).build();
 			}
 			case Result.Failure<Project> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -381,14 +373,5 @@ public class ProjectController {
 				Method.GET,
 				"Project Users"
 		);
-	}
-
-	private int mapErrorToStatus(String errorCode) {
-		return switch (errorCode) {
-			case "NOT_FOUND" -> Status.NOT_FOUND.getStatusCode();
-			case "ALREADY_EXISTS", "CONFLICT" -> Status.CONFLICT.getStatusCode();
-			case "VALIDATION_ERROR" -> Status.BAD_REQUEST.getStatusCode();
-			default -> Status.INTERNAL_SERVER_ERROR.getStatusCode();
-		};
 	}
 }

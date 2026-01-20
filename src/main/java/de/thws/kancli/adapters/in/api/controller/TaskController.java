@@ -195,7 +195,7 @@ public class TaskController {
 				yield Response.created(location).entity(response).build();
 			}
 			case Result.Failure<Task> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -241,7 +241,7 @@ public class TaskController {
 		return switch (result) {
 			case Result.Success<Void> ignored -> Response.noContent().build();
 			case Result.Failure<Void> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -335,7 +335,7 @@ public class TaskController {
 				yield Response.ok(response).build();
 			}
 			case Result.Failure<List<Tag>> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -389,7 +389,7 @@ public class TaskController {
 				yield Response.status(Status.CREATED).entity(response).build();
 			}
 			case Result.Failure<Task> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -406,7 +406,7 @@ public class TaskController {
 		return switch (result) {
 			case Result.Success<Task> ignored -> Response.noContent().build();
 			case Result.Failure<Task> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -424,7 +424,7 @@ public class TaskController {
 				yield Response.ok(response).build();
 			}
 			case Result.Failure<Task> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -488,14 +488,5 @@ public class TaskController {
 				Method.GET,
 				"Project Details"
 		);
-	}
-
-	private int mapErrorToStatus(String errorCode) {
-		return switch (errorCode) {
-			case "NOT_FOUND" -> Status.NOT_FOUND.getStatusCode();
-			case "ALREADY_EXISTS", "CONFLICT" -> Status.CONFLICT.getStatusCode();
-			case "VALIDATION_ERROR" -> Status.BAD_REQUEST.getStatusCode();
-			default -> Status.INTERNAL_SERVER_ERROR.getStatusCode();
-		};
 	}
 }

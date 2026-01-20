@@ -107,7 +107,7 @@ public class TagController {
 				yield Response.created(location).entity(response).build();
 			}
 			case Result.Failure<Tag> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -129,7 +129,7 @@ public class TagController {
 		return switch (result) {
 			case Result.Success<Void> ignored -> Response.noContent().build();
 			case Result.Failure<Void> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -147,7 +147,7 @@ public class TagController {
 				yield Response.ok(response).build();
 			}
 			case Result.Failure<Tag> failure -> Response
-					.status(mapErrorToStatus(failure.errorCode()))
+					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
 					.entity(Map.of("error", failure.message()))
 					.build();
 		};
@@ -175,14 +175,5 @@ public class TagController {
 				Method.GET,
 				"Tag List"
 		);
-	}
-
-	private int mapErrorToStatus(String errorCode) {
-		return switch (errorCode) {
-			case "NOT_FOUND" -> Status.NOT_FOUND.getStatusCode();
-			case "ALREADY_EXISTS", "CONFLICT" -> Status.CONFLICT.getStatusCode();
-			case "VALIDATION_ERROR" -> Status.BAD_REQUEST.getStatusCode();
-			default -> Status.INTERNAL_SERVER_ERROR.getStatusCode();
-		};
 	}
 }

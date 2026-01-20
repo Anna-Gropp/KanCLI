@@ -7,6 +7,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 
 import java.util.List;
@@ -32,5 +33,14 @@ public class ApiEntry {
 		));
 
 		return response;
+	}
+
+	public static int mapErrorToStatus(String errorCode) {
+		return switch (errorCode) {
+			case "NOT_FOUND" -> Response.Status.NOT_FOUND.getStatusCode();
+			case "ALREADY_EXISTS", "CONFLICT" -> Response.Status.CONFLICT.getStatusCode();
+			case "VALIDATION_ERROR" -> Response.Status.BAD_REQUEST.getStatusCode();
+			default -> Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
+		};
 	}
 }
