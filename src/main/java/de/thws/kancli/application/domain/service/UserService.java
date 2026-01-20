@@ -66,7 +66,7 @@ public class UserService {
             }
 
             try {
-                String passwordHash = passwordService.hash(command.password());
+                String passwordHash = PasswordService.hash(command.password());
                 User user = User.createNew(command.username(), command.email(), passwordHash);
 
                 UserResult created = userRepo.create(user);
@@ -163,7 +163,7 @@ public class UserService {
                 }
 
                 if (command.password() != null) {
-                    user.updatePassword(passwordService.hash(command.password()));
+                    user.updatePassword(PasswordService.hash(command.password()));
                 }
 
                 UserResult updated = userRepo.update(user);

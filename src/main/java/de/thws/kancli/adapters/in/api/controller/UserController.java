@@ -93,12 +93,10 @@ public class UserController {
 
 	@POST
 	public Response createUser(@Valid CreateUserRequest request) {
-		String passwordHash = PasswordService.hash(request.password());
-
 		CreateUser.CreateUserCommand command = new CreateUser.CreateUserCommand(
 				request.username(),
 				request.email(),
-				passwordHash
+				request.password()
 		);
 
 		Result<User> result = createUser.execute(command);
@@ -137,16 +135,11 @@ public class UserController {
 	public Response updateUser(@PathParam("id") Long id, @Valid UpdateUserRequest request) {
 		UserId userId = UserId.of(id);
 
-		String passwordHash = null;
-		if (request.password() != null && !request.password().isBlank()) {
-			passwordHash = PasswordService.hash(request.password());
-		}
-
 		UpdateUser.UpdateUserCommand command = new UpdateUser.UpdateUserCommand(
 				userId,
 				request.username(),
 				request.email(),
-				passwordHash
+				request.password()
 		);
 
 		return handleResult(updateUser.execute(command));
