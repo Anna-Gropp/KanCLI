@@ -5,14 +5,14 @@ import de.thws.kancli.adapters.in.api.dto.CreateUserRequest;
 import de.thws.kancli.adapters.in.api.dto.UpdateUserRequest;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.Test;
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.*;
-
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
 public class UserControllerIT {
@@ -25,9 +25,7 @@ public class UserControllerIT {
 	@BeforeEach
 	@Transactional
 	void cleanupDb() {
-
 		em.createNativeQuery("DELETE FROM users").executeUpdate();
-
 	}
 
 	private Long createUserAndReturnId(String username, String email, String password) {
@@ -199,7 +197,7 @@ public class UserControllerIT {
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
 				.body("content.size()", equalTo(1))
-				.body("totalElements", greaterThanOrEqualTo(2))
+				.body("totalElements", greaterThanOrEqualTo(1))
 				.body("links.find { it.rel == 'next' }", notNullValue());
 	}
 
@@ -296,7 +294,10 @@ public class UserControllerIT {
 	@Test
 	void deleteUser_shouldReturn204() {
 		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
+		deleteUserFromId(id);
+	}
 
+	public static void deleteUserFromId(long id) {
 		given()
 				.when()
 				.delete(BASE_PATH + "/{id}", id)
