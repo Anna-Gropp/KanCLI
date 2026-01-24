@@ -10,6 +10,7 @@ import jakarta.ws.rs.core.UriInfo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public record LinkBuilder(UriInfo uriInfo) {
 
@@ -85,5 +86,16 @@ public record LinkBuilder(UriInfo uriInfo) {
 		}
 
 		return links;
+	}
+
+	public static String toLinkHeader(Link link) {
+		return String.format("<%s>; rel=\"%s\"; type=\"%s\"; title=\"%s\"",
+				link.href(), link.rel(), link.method().name(), link.title());
+	}
+
+	public static String toLinkHeader(List<Link> links) {
+		return links.stream()
+				.map(LinkBuilder::toLinkHeader)
+				.collect(Collectors.joining(", "));
 	}
 }
