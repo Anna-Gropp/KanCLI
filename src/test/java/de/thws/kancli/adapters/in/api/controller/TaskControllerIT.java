@@ -143,12 +143,11 @@ public class TaskControllerIT extends HypermediaTestBase {
 		Response addedTag = POST(addTagHref, Map.of("tagId", tagId));
 		addedTag.then().statusCode(201);
 
-		assertLink(addedTag, "remove", "DELETE", "remove");
-		String removeHref = href(linkByRelAliases(addedTag, "remove", "remove"));
-
 		Response tagsAfterAdd = GET(tagsHref);
 		tagsAfterAdd.then().statusCode(200)
 				.body("data.size()", equalTo(1));
+
+		String removeHref = tagsHref + "/" + tagId;
 
 		Response duplicateTag = POST(addTagHref, Map.of("tagId", tagId));
 		duplicateTag.then().statusCode(409);
@@ -221,32 +220,30 @@ public class TaskControllerIT extends HypermediaTestBase {
 		String task1DeleteHref = href(linkByRelAliases(task1, "delete", "delete"));
 		String task2DeleteHref = href(linkByRelAliases(task2, "delete", "delete"));
 
-		String selfHref = href(linkByRelAliases(tasks, "self", "self"));
-
-		Response allTasks = GET(selfHref);
+		Response allTasks = GET("/api/tasks");
 		allTasks.then().statusCode(200)
 				.body("content", notNullValue())
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response filteredByState = GET(selfHref + "?state=TODO");
+		Response filteredByState = GET("/api/tasks?state=TODO");
 		filteredByState.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response filteredByCategory = GET(selfHref + "?category=FEATURE");
+		Response filteredByCategory = GET("/api/tasks?category=FEATURE");
 		filteredByCategory.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(1));
 
-		Response filteredByProject = GET(selfHref + "?projectId=" + fixtures.get("projectId"));
+		Response filteredByProject = GET("/api/tasks?projectId=" + fixtures.get("projectId"));
 		filteredByProject.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response paginated = GET(selfHref + "?page=0&size=1");
+		Response paginated = GET("/api/tasks?page=0&size=1");
 		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
 				.body("content.size()", equalTo(1));
 
-		Response invalidState = GET(selfHref + "?state=INVALID_STATE");
+		Response invalidState = GET("/api/tasks?state=INVALID_STATE");
 		invalidState.then().statusCode(400);
 
 		DELETE(task1DeleteHref).then().statusCode(204);

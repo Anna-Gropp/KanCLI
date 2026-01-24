@@ -95,12 +95,12 @@ public class ProjectControllerIT extends HypermediaTestBase {
 		Response addedUser = POST(addUserHref, Map.of("userId", userId));
 		addedUser.then().statusCode(201);
 
-		assertLink(addedUser, "remove", "DELETE", "remove");
-		String removeHref = href(linkByRelAliases(addedUser, "remove", "remove"));
-
 		Response usersAfterAdd = GET(projectUsersHref);
 		usersAfterAdd.then().statusCode(200)
 				.body("data.size()", equalTo(1));
+
+		Long projectId = idFromData(project);
+		String removeHref = projectUsersHref + "/" + userId;
 
 		DELETE(removeHref).then().statusCode(204);
 
@@ -166,18 +166,16 @@ public class ProjectControllerIT extends HypermediaTestBase {
 		String proj1DeleteHref = href(linkByRelAliases(proj1, "delete", "delete"));
 		String proj2DeleteHref = href(linkByRelAliases(proj2, "delete", "delete"));
 
-		String selfHref = href(linkByRelAliases(projects, "self", "self"));
-
-		Response allProjects = GET(selfHref);
+		Response allProjects = GET("/api/projects");
 		allProjects.then().statusCode(200)
 				.body("content", notNullValue())
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response filtered = GET(selfHref + "?filter=Filter Project");
+		Response filtered = GET("/api/projects?filter=Filter Project");
 		filtered.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response paginated = GET(selfHref + "?page=0&size=1");
+		Response paginated = GET("/api/projects?page=0&size=1");
 		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))

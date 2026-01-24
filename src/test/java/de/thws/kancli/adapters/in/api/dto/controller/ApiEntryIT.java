@@ -1,31 +1,29 @@
 package de.thws.kancli.adapters.in.api.dto.controller;
 
-import de.thws.kancli.adapters.in.api.dto.APIPath;
+import de.thws.kancli.adapters.in.api.controller.HypermediaTestBase;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.greaterThan;
-
 @QuarkusTest
-public class ApiEntryIT {
+public class ApiEntryIT extends HypermediaTestBase {
+
+	// ---------- TESTS ----------
 
 	@Test
-	void entryPointReturnsLinks() {
-		given()
-				.when().get(APIPath.BASE.path())
-				.then()
-				.statusCode(200)
-				.body("links.size()", greaterThan(0))
-				.body("links.find { it.rel == 'users' }.href", containsString("/api/users"))
-				.body("links.find { it.rel == 'projects' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'tasks' }.href", containsString("/api/tasks"))
-				.body("links.find { it.rel == 'tags' }.href", containsString("/api/tags"));
+	void apiRoot_providesHypermediaLinks_toAllCollections() {
+		Response api = apiRoot();
+		api.then().statusCode(200);
+
+		assertLink(api, "users", "GET", "users");
+		assertLink(api, "projects", "GET", "projects");
+		assertLink(api, "tasks", "GET", "tasks");
+		assertLink(api, "tags", "GET", "tags");
 	}
 
 	@Test
-	void invalidEntryPoint() {
-		given().when().get("ApI").then().statusCode(404);
+	void invalidEntryPoint_returns404() {
+		Response invalid = GET("/ApI");
+		invalid.then().statusCode(404);
 	}
 }

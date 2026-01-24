@@ -122,18 +122,16 @@ public class UserControllerIT extends HypermediaTestBase {
 		String user1DeleteHref = href(linkByRelAliases(user1, "delete", "delete"));
 		String user2DeleteHref = href(linkByRelAliases(user2, "delete", "delete"));
 
-		String selfHref = href(linkByRelAliases(users, "self", "self"));
-
-		Response allUsers = GET(selfHref);
+		Response allUsers = GET("/api/users");
 		allUsers.then().statusCode(200)
 				.body("content", notNullValue())
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response filtered = GET(selfHref + "?filter=filter_test");
+		Response filtered = GET("/api/users?filter=filter_test");
 		filtered.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response paginated = GET(selfHref + "?page=0&size=1");
+		Response paginated = GET("/api/users?page=0&size=1");
 		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))

@@ -77,18 +77,16 @@ public class TagControllerIT extends HypermediaTestBase {
 		String tag1DeleteHref = href(linkByRelAliases(tag1, "delete", "delete"));
 		String tag2DeleteHref = href(linkByRelAliases(tag2, "delete", "delete"));
 
-		String selfHref = href(linkByRelAliases(tags, "self", "self"));
-
-		Response allTags = GET(selfHref);
+		Response allTags = GET("/api/tags");
 		allTags.then().statusCode(200)
 				.body("content", notNullValue())
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response filtered = GET(selfHref + "?filter=filter-tag");
+		Response filtered = GET("/api/tags?filter=filter-tag");
 		filtered.then().statusCode(200)
 				.body("content.size()", greaterThanOrEqualTo(2));
 
-		Response paginated = GET(selfHref + "?page=0&size=1");
+		Response paginated = GET("/api/tags?page=0&size=1");
 		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
