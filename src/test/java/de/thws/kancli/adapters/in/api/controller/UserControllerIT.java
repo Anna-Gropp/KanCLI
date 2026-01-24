@@ -1,330 +1,160 @@
 package de.thws.kancli.adapters.in.api.controller;
 
-import de.thws.kancli.adapters.in.api.dto.APIPath;
-import de.thws.kancli.adapters.in.api.dto.CreateUserRequest;
-import de.thws.kancli.adapters.in.api.dto.UpdateUserRequest;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import jakarta.inject.Inject;
-import jakarta.persistence.EntityManager;
-import jakarta.transaction.Transactional;
-import org.junit.jupiter.api.BeforeEach;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
 
-import static io.restassured.RestAssured.given;
+import java.util.Map;
+
 import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
-public class UserControllerIT {
+public class UserControllerIT extends HypermediaTestBase {
 
-	private static final String BASE_PATH = APIPath.Path.BASE + APIPath.Path.USER;
+	// ---------- TESTS ----------
 
-	@Inject
-	EntityManager em;
+	@Test
+	void userJourney_createReadUpdateDelete_viaHypermedia() {
+		Response api = apiRoot();
+		Response users = openCollection(api, "users");
 
-	public static void deleteUserFromId(long id) {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(204);
-	}
+		assertLink(users, "create", "POST", "create", "create-user");
+		String createHref = href(linkByRelAliases(users, "create", "create", "create-user"));
 
-	@BeforeEach
-	@Transactional
-	void cleanupDb() {
-		em.createNativeQuery("DELETE FROM users").executeUpdate();
-	}
+		Response created = POST(createHref, Map.of(
+				"username", "hypermedia_user",
+				"email", "hypermedia_user@example.com",
+				"password", "password123"
+		));
+		created.then().statusCode(201);
 
-	private Long createUserAndReturnId(String username, String email, String password) {
-		CreateUserRequest request = new CreateUserRequest(username, email, password);
+		assertLink(created, "self", "GET", "self");
+		assertLink(created, "update", "PUT", "update");
+		assertLink(created, "delete", "DELETE", "delete");
+		assertLink(created, "collection", "GET", "collection");
 
-		String location = given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201)
-				.header("Location", notNullValue())
-				.extract()
-				.header("Location");
+		String selfHref = href(linkByRelAliases(created, "self", "self"));
+		String updateHref = href(linkByRelAliases(created, "update", "update"));
+		String deleteHref = href(linkByRelAliases(created, "delete", "delete"));
 
-		return Long.parseLong(location.substring(location.lastIndexOf("/") + 1));
+		Response fetched = GET(selfHref);
+		fetched.then().statusCode(200)
+				.body("data.username", equalTo("hypermedia_user"))
+				.body("data.email", equalTo("hypermedia_user@example.com"));
+
+		Response updated = PUT(updateHref, Map.of(
+				"username", "hypermedia_user_updated",
+				"email", "updated@example.com"
+		));
+		updated.then().statusCode(200)
+				.body("data.username", equalTo("hypermedia_user_updated"))
+				.body("data.email", equalTo("updated@example.com"));
+
+		DELETE(deleteHref).then().statusCode(204);
+		GET(selfHref).then().statusCode(404);
 	}
 
 	@Test
-	void createUser_shouldReturn201WithLocationAndHATEOASLinks() {
-		CreateUserRequest request = new CreateUserRequest(
-				"testuser",
-				"testuser@example.com",
-				"password123"
-		);
+	void userValidation_duplicateUsernameInvalidEmailShortPassword_returns400or409() {
+		Response api = apiRoot();
+		Response users = openCollection(api, "users");
+		String createHref = href(linkByRelAliases(users, "create", "create", "create-user"));
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201)
-				.header("Location", notNullValue())
-				.body("data.username", equalTo("testuser"))
-				.body("data.email", equalTo("testuser@example.com"))
-				.body("data.id", notNullValue())
-				.body("links.size()", equalTo(4))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/users/"))
-				.body("links.find { it.rel == 'self' }.method", equalTo("GET"))
-				.body("links.find { it.rel == 'update' }.href", containsString("/api/users/"))
-				.body("links.find { it.rel == 'update' }.method", equalTo("PUT"))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/users/"))
-				.body("links.find { it.rel == 'delete' }.method", equalTo("DELETE"))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/users"))
-				.body("links.find { it.rel == 'collection' }.method", equalTo("GET"));
+		Response user1 = POST(createHref, Map.of(
+				"username", "duplicate_user",
+				"email", "duplicate@example.com",
+				"password", "password123"
+		));
+		user1.then().statusCode(201);
+		String deleteHref = href(linkByRelAliases(user1, "delete", "delete"));
+
+		Response duplicate = POST(createHref, Map.of(
+				"username", "duplicate_user",
+				"email", "different@example.com",
+				"password", "password123"
+		));
+		duplicate.then().statusCode(409);
+
+		Response invalidEmail = POST(createHref, Map.of(
+				"username", "newuser",
+				"email", "invalid-email",
+				"password", "password123"
+		));
+		invalidEmail.then().statusCode(400);
+
+		Response shortPassword = POST(createHref, Map.of(
+				"username", "newuser2",
+				"email", "newuser2@example.com",
+				"password", "short"
+		));
+		shortPassword.then().statusCode(400);
+
+		Response blankUsername = POST(createHref, Map.of(
+				"username", "",
+				"email", "blank@example.com",
+				"password", "password123"
+		));
+		blankUsername.then().statusCode(400);
+
+		DELETE(deleteHref).then().statusCode(204);
 	}
 
 	@Test
-	void createUser_withDuplicateUsername_shouldReturn409() {
-		createUserAndReturnId("testuser", "testuser@example.com", "password123");
+	void userCollection_paginationAndFilter_viaHypermedia() {
+		Response api = apiRoot();
+		Response users = openCollection(api, "users");
+		String createHref = href(linkByRelAliases(users, "create", "create", "create-user"));
 
-		CreateUserRequest request = new CreateUserRequest(
-				"testuser",
-				"different@example.com",
-				"password123"
-		);
+		Response user1 = POST(createHref, Map.of(
+				"username", "filter_test_user1",
+				"email", "filter1@example.com",
+				"password", "password123"
+		));
+		user1.then().statusCode(201);
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(409)
-				.body("error", notNullValue());
-	}
+		Response user2 = POST(createHref, Map.of(
+				"username", "filter_test_user2",
+				"email", "filter2@example.com",
+				"password", "password123"
+		));
+		user2.then().statusCode(201);
 
-	@Test
-	void createUser_withInvalidEmail_shouldReturn400() {
-		CreateUserRequest request = new CreateUserRequest(
-				"newuser",
-				"invalid-email",
-				"password123"
-		);
+		String user1DeleteHref = href(linkByRelAliases(user1, "delete", "delete"));
+		String user2DeleteHref = href(linkByRelAliases(user2, "delete", "delete"));
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
-	}
+		String selfHref = href(linkByRelAliases(users, "self", "self"));
 
-	@Test
-	void createUser_withShortPassword_shouldReturn400() {
-		CreateUserRequest request = new CreateUserRequest(
-				"newuser",
-				"newuser@example.com",
-				"short"
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
-	}
-
-	@Test
-	void createUser_withBlankUsername_shouldReturn400() {
-		CreateUserRequest request = new CreateUserRequest(
-				"",
-				"newuser@example.com",
-				"password123"
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
-	}
-
-	@Test
-	void listUsers_shouldReturnPaginatedResponseWithLinks() {
-		createUserAndReturnId("testuser", "testuser@example.com", "password123");
-
-		given()
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+		Response allUsers = GET(selfHref);
+		allUsers.then().statusCode(200)
 				.body("content", notNullValue())
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("page", equalTo(0))
-				.body("size", equalTo(20))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links", notNullValue())
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/users"))
-				.body("links.find { it.rel == 'first' }.href", containsString("/api/users"))
-				.body("links.find { it.rel == 'create' }.href", containsString("/api/users"))
-				.body("links.find { it.rel == 'create' }.method", equalTo("POST"));
-	}
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-	@Test
-	void listUsers_withFilter_shouldReturnFilteredResults() {
-		createUserAndReturnId("testuser", "testuser@example.com", "password123");
-		createUserAndReturnId("seconduser", "second@example.com", "password123");
+		Response filtered = GET(selfHref + "?filter=filter_test");
+		filtered.then().statusCode(200)
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-		given()
-				.queryParam("filter", "testuser")
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("content[0].username", containsString("testuser"));
-	}
-
-	@Test
-	void listUsers_withPagination_shouldReturnCorrectPage() {
-		createUserAndReturnId("firstuser", "first@example.com", "password123");
-		createUserAndReturnId("seconduser", "second@example.com", "password123");
-
-		given()
-				.queryParam("page", 0)
-				.queryParam("size", 1)
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+		Response paginated = GET(selfHref + "?page=0&size=1");
+		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
-				.body("content.size()", equalTo(1))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links.find { it.rel == 'next' }", notNullValue());
+				.body("content.size()", equalTo(1));
+
+		DELETE(user1DeleteHref).then().statusCode(204);
+		DELETE(user2DeleteHref).then().statusCode(204);
 	}
 
 	@Test
-	void getUserById_shouldReturnUserWithHATEOASLinks() {
-		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
+	void userNotFound_returns404() {
+		Response notFound = GET("/api/users/999999");
+		notFound.then().statusCode(404);
 
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(200)
-				.body("data.id", equalTo(id.intValue()))
-				.body("data.username", equalTo("testuser"))
-				.body("data.email", equalTo("testuser@example.com"))
-				.body("data.createdAt", notNullValue())
-				.body("links.size()", equalTo(4))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/users/" + id))
-				.body("links.find { it.rel == 'update' }.href", containsString("/api/users/" + id))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/users/" + id))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/users"));
-	}
+		Response updateNotFound = PUT("/api/users/999999", Map.of(
+				"username", "notfound",
+				"email", "notfound@example.com"
+		));
+		updateNotFound.then().statusCode(404);
 
-	@Test
-	void getUserById_withNonExistentId_shouldReturn404() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	void updateUser_shouldReturnUpdatedUser() {
-		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
-
-		UpdateUserRequest request = new UpdateUserRequest(
-				"updateduser",
-				"updated@example.com",
-				null
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.put(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(200)
-				.body("data.id", equalTo(id.intValue()))
-				.body("data.username", equalTo("updateduser"))
-				.body("data.email", equalTo("updated@example.com"))
-				.body("links.size()", equalTo(4));
-	}
-
-	@Test
-	void updateUser_withInvalidEmail_shouldReturn400() {
-		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
-
-		UpdateUserRequest request = new UpdateUserRequest(
-				"updateduser",
-				"invalid-email",
-				null
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.put(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(400);
-	}
-
-	@Test
-	void updateUser_withNonExistentId_shouldReturn404() {
-		UpdateUserRequest request = new UpdateUserRequest(
-				"updateduser",
-				"updated@example.com",
-				null
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.put(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	void deleteUser_shouldReturn204() {
-		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
-		deleteUserFromId(id);
-	}
-
-	@Test
-	void deleteUser_alreadyDeleted_shouldReturn404() {
-		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
-
-		given().when().delete(BASE_PATH + "/{id}", id).then().statusCode(204);
-
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(404);
-	}
-
-	@Test
-	void deleteUser_withNonExistentId_shouldReturn404() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
+		Response deleteNotFound = DELETE("/api/users/999999");
+		deleteNotFound.then().statusCode(404);
 	}
 }

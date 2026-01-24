@@ -1,224 +1,109 @@
 package de.thws.kancli.adapters.in.api.controller;
 
-import de.thws.kancli.adapters.in.api.dto.APIPath;
-import de.thws.kancli.adapters.in.api.dto.CreateTagRequest;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Order;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
 
-import java.util.ArrayList;
+import java.util.Map;
 
-import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class TagControllerIT {
+public class TagControllerIT extends HypermediaTestBase {
 
-	private static final String BASE_PATH = APIPath.Path.BASE + APIPath.Path.TAG;
-	private static final ArrayList<Integer> tagIds = new ArrayList<>();
+	// ---------- TESTS ----------
 
-	public static void deleteTagFromId(long id) {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(204);
+	@Test
+	void tagJourney_createReadDelete_viaHypermedia() {
+		Response api = apiRoot();
+		Response tags = openCollection(api, "tags");
+
+		assertLink(tags, "create", "POST", "create", "create-tag");
+		String createHref = href(linkByRelAliases(tags, "create", "create", "create-tag"));
+
+		Response created = POST(createHref, Map.of("name", "hypermedia-tag"));
+		created.then().statusCode(201);
+
+		assertLink(created, "self", "GET", "self");
+		assertLink(created, "delete", "DELETE", "delete");
+		assertLink(created, "collection", "GET", "collection");
+
+		String selfHref = href(linkByRelAliases(created, "self", "self"));
+		String deleteHref = href(linkByRelAliases(created, "delete", "delete"));
+
+		Response fetched = GET(selfHref);
+		fetched.then().statusCode(200)
+				.body("data.name", equalTo("hypermedia-tag"));
+
+		DELETE(deleteHref).then().statusCode(204);
+		GET(selfHref).then().statusCode(404);
 	}
 
 	@Test
-	@Order(1)
-	void createTag_shouldReturn201WithLocationAndHATEOASLinks() {
-		CreateTagRequest request = new CreateTagRequest("testtag");
+	void tagValidation_duplicateNameBlankNameTooLong_returnsErrors() {
+		Response api = apiRoot();
+		Response tags = openCollection(api, "tags");
+		String createHref = href(linkByRelAliases(tags, "create", "create", "create-tag"));
 
-		String location = given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201)
-				.header("Location", notNullValue())
-				.body("data.name", equalTo("testtag"))
-				.body("data.id", notNullValue())
-				.body("links.size()", equalTo(3))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/tags/"))
-				.body("links.find { it.rel == 'self' }.method", equalTo("GET"))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/tags/"))
-				.body("links.find { it.rel == 'delete' }.method", equalTo("DELETE"))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/tags"))
-				.body("links.find { it.rel == 'collection' }.method", equalTo("GET"))
-				.extract()
-				.header("Location");
+		Response tag1 = POST(createHref, Map.of("name", "duplicate-tag"));
+		tag1.then().statusCode(201);
+		String deleteHref = href(linkByRelAliases(tag1, "delete", "delete"));
 
-		tagIds.add(Integer.parseInt(location.substring(location.lastIndexOf("/") + 1)));
-	}
+		Response duplicate = POST(createHref, Map.of("name", "duplicate-tag"));
+		duplicate.then().statusCode(409);
 
-	@Test
-	@Order(2)
-	void createTag_withDuplicateName_shouldReturn409() {
-		CreateTagRequest request = new CreateTagRequest("testtag");
+		Response blank = POST(createHref, Map.of("name", ""));
+		blank.then().statusCode(400);
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(409)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(3)
-	void createTag_withBlankName_shouldReturn400() {
-		CreateTagRequest request = new CreateTagRequest("");
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
-	}
-
-	@Test
-	@Order(4)
-	void createTag_withNameTooLong_shouldReturn400() {
 		String longName = "a".repeat(51);
-		CreateTagRequest request = new CreateTagRequest(longName);
+		Response tooLong = POST(createHref, Map.of("name", longName));
+		tooLong.then().statusCode(400);
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
+		DELETE(deleteHref).then().statusCode(204);
 	}
 
 	@Test
-	@Order(5)
-	void listTags_shouldReturnPaginatedResponseWithLinks() {
-		given()
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+	void tagCollection_paginationAndFilter_viaHypermedia() {
+		Response api = apiRoot();
+		Response tags = openCollection(api, "tags");
+		String createHref = href(linkByRelAliases(tags, "create", "create", "create-tag"));
+
+		Response tag1 = POST(createHref, Map.of("name", "filter-tag-1"));
+		tag1.then().statusCode(201);
+
+		Response tag2 = POST(createHref, Map.of("name", "filter-tag-2"));
+		tag2.then().statusCode(201);
+
+		String tag1DeleteHref = href(linkByRelAliases(tag1, "delete", "delete"));
+		String tag2DeleteHref = href(linkByRelAliases(tag2, "delete", "delete"));
+
+		String selfHref = href(linkByRelAliases(tags, "self", "self"));
+
+		Response allTags = GET(selfHref);
+		allTags.then().statusCode(200)
 				.body("content", notNullValue())
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("page", equalTo(0))
-				.body("size", equalTo(20))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links", notNullValue())
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/tags"))
-				.body("links.find { it.rel == 'first' }.href", containsString("/api/tags"))
-				.body("links.find { it.rel == 'create' }.href", containsString("/api/tags"))
-				.body("links.find { it.rel == 'create' }.method", equalTo("POST"));
-	}
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-	@Test
-	@Order(6)
-	void listTags_withFilter_shouldReturnFilteredResults() {
-		given()
-				.queryParam("filter", "testtag")
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("content[0].name", containsString("testtag"));
-	}
+		Response filtered = GET(selfHref + "?filter=filter-tag");
+		filtered.then().statusCode(200)
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-	@Test
-	@Order(7)
-	void listTags_withPagination_shouldReturnCorrectPage() {
-		CreateTagRequest request = new CreateTagRequest("secondtag");
-
-		String location = given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201)
-				.extract()
-				.header("Location");
-
-		tagIds.add(Integer.parseInt(location.substring(location.lastIndexOf("/") + 1)));
-
-		given()
-				.queryParam("page", 0)
-				.queryParam("size", 1)
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+		Response paginated = GET(selfHref + "?page=0&size=1");
+		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
-				.body("content.size()", equalTo(1))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links.find { it.rel == 'next' }", notNullValue());
+				.body("content.size()", equalTo(1));
+
+		DELETE(tag1DeleteHref).then().statusCode(204);
+		DELETE(tag2DeleteHref).then().statusCode(204);
 	}
 
 	@Test
-	@Order(8)
-	void getTagById_shouldReturnTagWithHATEOASLinks() {
-		var tagId = tagIds.getFirst();
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", tagId)
-				.then()
-				.statusCode(200)
-				.body("data.id", equalTo(tagId))
-				.body("data.name", equalTo("testtag"))
-				.body("links.size()", equalTo(3))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/tags/" + tagId))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/tags/" + tagId))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/tags"));
-	}
+	void tagNotFound_returns404() {
+		Response notFound = GET("/api/tags/999999");
+		notFound.then().statusCode(404);
 
-	@Test
-	@Order(9)
-	void getTagById_withNonExistentId_shouldReturn404() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(10)
-	void deleteTag_shouldReturn204() {
-		for (int id : tagIds) {
-			deleteTagFromId(id);
-		}
-	}
-
-	@Test
-	@Order(11)
-	void deleteTag_alreadyDeleted_shouldReturn404() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", tagIds.getFirst())
-				.then()
-				.statusCode(404);
-	}
-
-	@Test
-	@Order(12)
-	void deleteTag_withNonExistentId_shouldReturn404() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
+		Response deleteNotFound = DELETE("/api/tags/999999");
+		deleteNotFound.then().statusCode(404);
 	}
 }

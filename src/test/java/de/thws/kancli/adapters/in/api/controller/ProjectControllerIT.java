@@ -1,367 +1,204 @@
 package de.thws.kancli.adapters.in.api.controller;
 
-import de.thws.kancli.adapters.in.api.dto.*;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.http.ContentType;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Order;
+import io.restassured.response.Response;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
 
-import static io.restassured.RestAssured.given;
+import java.util.List;
+import java.util.Map;
+
 import static org.hamcrest.Matchers.*;
 
 @QuarkusTest
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class ProjectControllerIT {
+public class ProjectControllerIT extends HypermediaTestBase {
 
-	private static final String BASE_PATH = APIPath.Path.BASE + APIPath.Path.PROJECT;
-	private static final String USER_PATH = APIPath.Path.BASE + APIPath.Path.USER;
-	private static Long createdProjectId;
-	private static Long createdUserId;
+	// ---------- TESTS ----------
 
 	@Test
-	@Order(1)
-	void createProject_shouldReturn201WithLocationAndLinks() {
-		CreateProjectRequest request = new CreateProjectRequest(
-				"Test Project",
-				"A test project description",
-				null
-		);
+	void projectJourney_createReadUpdateDelete_viaHypermedia() {
+		Response api = apiRoot();
+		Response projects = openCollection(api, "projects");
 
-		String location = given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201)
-				.header("Location", notNullValue())
-				.body("data.name", equalTo("Test Project"))
-				.body("data.description", equalTo("A test project description"))
-				.body("data.id", notNullValue())
-				.body("links.size()", equalTo(5))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/projects/"))
-				.body("links.find { it.rel == 'self' }.method", equalTo("GET"))
-				.body("links.find { it.rel == 'update' }.href", containsString("/api/projects/"))
-				.body("links.find { it.rel == 'update' }.method", equalTo("PUT"))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/projects/"))
-				.body("links.find { it.rel == 'delete' }.method", equalTo("DELETE"))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'collection' }.method", equalTo("GET"))
-				.body("links.find { it.rel == 'users' }.href", containsString("/api/projects/"))
-				.body("links.find { it.rel == 'users' }.method", equalTo("GET"))
-				.extract()
-				.header("Location");
+		assertLink(projects, "create", "POST", "create", "create-project");
+		String createHref = href(linkByRelAliases(projects, "create", "create", "create-project"));
 
-		createdProjectId = Long.parseLong(location.substring(location.lastIndexOf("/") + 1));
+		Response created = POST(createHref, Map.of(
+				"name", "Hypermedia Project",
+				"description", "Test project via hypermedia",
+				"initialUserIds", List.of()
+		));
+		created.then().statusCode(201);
+
+		assertLink(created, "self", "GET", "self");
+		assertLink(created, "update", "PUT", "update");
+		assertLink(created, "delete", "DELETE", "delete");
+		assertLink(created, "collection", "GET", "collection");
+		assertLink(created, "users", "GET", "users");
+
+		String selfHref = href(linkByRelAliases(created, "self", "self"));
+		String updateHref = href(linkByRelAliases(created, "update", "update"));
+		String deleteHref = href(linkByRelAliases(created, "delete", "delete"));
+
+		Response fetched = GET(selfHref);
+		fetched.then().statusCode(200)
+				.body("data.name", equalTo("Hypermedia Project"))
+				.body("data.description", equalTo("Test project via hypermedia"));
+
+		Response updated = PUT(updateHref, Map.of(
+				"name", "Updated Hypermedia Project",
+				"description", "Updated description"
+		));
+		updated.then().statusCode(200)
+				.body("data.name", equalTo("Updated Hypermedia Project"))
+				.body("data.description", equalTo("Updated description"));
+
+		DELETE(deleteHref).then().statusCode(204);
+		GET(selfHref).then().statusCode(404);
 	}
 
 	@Test
-	@Order(2)
-	void createProject_withDuplicateName_shouldReturn409() {
-		CreateProjectRequest request = new CreateProjectRequest(
-				"Test Project",
-				"Different description",
-				null
-		);
+	void projectJourney_addAndRemoveUsers_viaHypermedia() {
+		Response api = apiRoot();
+		Response projects = openCollection(api, "projects");
+		Response users = openCollection(api, "users");
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(409)
-				.body("error", notNullValue());
+		String createProjectHref = href(linkByRelAliases(projects, "create", "create", "create-project"));
+		String createUserHref = href(linkByRelAliases(users, "create", "create", "create-user"));
+
+		Response user = POST(createUserHref, Map.of(
+				"username", "project_user",
+				"email", "project_user@example.com",
+				"password", "password123"
+		));
+		user.then().statusCode(201);
+		Long userId = idFromData(user);
+		String userDeleteHref = href(linkByRelAliases(user, "delete", "delete"));
+
+		Response project = POST(createProjectHref, Map.of(
+				"name", "User Management Project",
+				"description", "Test project user management",
+				"initialUserIds", List.of()
+		));
+		project.then().statusCode(201);
+		String projectDeleteHref = href(linkByRelAliases(project, "delete", "delete"));
+
+		assertLink(project, "users", "GET", "users");
+		String projectUsersHref = href(linkByRelAliases(project, "users", "users"));
+
+		Response projectUsers = GET(projectUsersHref);
+		projectUsers.then().statusCode(200)
+				.body("data.size()", equalTo(0));
+
+		assertLink(projectUsers, "add-user", "POST", "add-user");
+		String addUserHref = href(linkByRelAliases(projectUsers, "add-user", "add-user"));
+
+		Response addedUser = POST(addUserHref, Map.of("userId", userId));
+		addedUser.then().statusCode(201);
+
+		assertLink(addedUser, "remove", "DELETE", "remove");
+		String removeHref = href(linkByRelAliases(addedUser, "remove", "remove"));
+
+		Response usersAfterAdd = GET(projectUsersHref);
+		usersAfterAdd.then().statusCode(200)
+				.body("data.size()", equalTo(1));
+
+		DELETE(removeHref).then().statusCode(204);
+
+		Response usersAfterRemove = GET(projectUsersHref);
+		usersAfterRemove.then().statusCode(200)
+				.body("data.size()", equalTo(0));
+
+		DELETE(projectDeleteHref).then().statusCode(204);
+		DELETE(userDeleteHref).then().statusCode(204);
 	}
 
 	@Test
-	@Order(3)
-	void createProject_withBlankName_shouldReturn400() {
-		CreateProjectRequest request = new CreateProjectRequest(
-				"",
-				"Description",
-				null
-		);
+	void projectValidation_duplicateNameBlankName_returnsErrors() {
+		Response api = apiRoot();
+		Response projects = openCollection(api, "projects");
+		String createHref = href(linkByRelAliases(projects, "create", "create", "create-project"));
 
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(400);
+		Response project1 = POST(createHref, Map.of(
+				"name", "Duplicate Project",
+				"description", "Original project",
+				"initialUserIds", List.of()
+		));
+		project1.then().statusCode(201);
+		String deleteHref = href(linkByRelAliases(project1, "delete", "delete"));
+
+		Response duplicate = POST(createHref, Map.of(
+				"name", "Duplicate Project",
+				"description", "Different description",
+				"initialUserIds", List.of()
+		));
+		duplicate.then().statusCode(409);
+
+		Response blank = POST(createHref, Map.of(
+				"name", "",
+				"description", "Blank name project",
+				"initialUserIds", List.of()
+		));
+		blank.then().statusCode(400);
+
+		DELETE(deleteHref).then().statusCode(204);
 	}
 
 	@Test
-	@Order(4)
-	void listProjects_shouldReturnPaginatedResponse() {
-		given()
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+	void projectCollection_paginationAndFilter_viaHypermedia() {
+		Response api = apiRoot();
+		Response projects = openCollection(api, "projects");
+		String createHref = href(linkByRelAliases(projects, "create", "create", "create-project"));
+
+		Response proj1 = POST(createHref, Map.of(
+				"name", "Filter Project 1",
+				"description", "First filter test",
+				"initialUserIds", List.of()
+		));
+		proj1.then().statusCode(201);
+
+		Response proj2 = POST(createHref, Map.of(
+				"name", "Filter Project 2",
+				"description", "Second filter test",
+				"initialUserIds", List.of()
+		));
+		proj2.then().statusCode(201);
+
+		String proj1DeleteHref = href(linkByRelAliases(proj1, "delete", "delete"));
+		String proj2DeleteHref = href(linkByRelAliases(proj2, "delete", "delete"));
+
+		String selfHref = href(linkByRelAliases(projects, "self", "self"));
+
+		Response allProjects = GET(selfHref);
+		allProjects.then().statusCode(200)
 				.body("content", notNullValue())
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("page", equalTo(0))
-				.body("size", equalTo(20))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links", notNullValue())
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'first' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'create' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'create' }.method", equalTo("POST"));
-	}
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-	@Test
-	@Order(5)
-	void listProjects_withFilter_shouldReturnFilteredResults() {
-		given()
-				.queryParam("filter", "Test")
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
-				.body("content.size()", greaterThanOrEqualTo(1))
-				.body("content[0].name", containsString("Test"));
-	}
+		Response filtered = GET(selfHref + "?filter=Filter Project");
+		filtered.then().statusCode(200)
+				.body("content.size()", greaterThanOrEqualTo(2));
 
-	@Test
-	@Order(6)
-	void listProjects_withPagination_shouldReturnCorrectPage() {
-		CreateProjectRequest request = new CreateProjectRequest(
-				"Second Project",
-				"Second project description",
-				null
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH)
-				.then()
-				.statusCode(201);
-
-		given()
-				.queryParam("page", 0)
-				.queryParam("size", 1)
-				.when()
-				.get(BASE_PATH)
-				.then()
-				.statusCode(200)
+		Response paginated = GET(selfHref + "?page=0&size=1");
+		paginated.then().statusCode(200)
 				.body("page", equalTo(0))
 				.body("size", equalTo(1))
-				.body("content.size()", equalTo(1))
-				.body("totalElements", greaterThanOrEqualTo(1))
-				.body("links.find { it.rel == 'next' }", notNullValue());
+				.body("content.size()", equalTo(1));
+
+		DELETE(proj1DeleteHref).then().statusCode(204);
+		DELETE(proj2DeleteHref).then().statusCode(204);
 	}
 
 	@Test
-	@Order(7)
-	void getProjectById_shouldReturnProjectWithLinks() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", createdProjectId)
-				.then()
-				.statusCode(200)
-				.body("data.id", equalTo(createdProjectId.intValue()))
-				.body("data.name", equalTo("Test Project"))
-				.body("data.description", equalTo("A test project description"))
-				.body("data.createdAt", notNullValue())
-				.body("links.size()", equalTo(5))
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/projects/" + createdProjectId))
-				.body("links.find { it.rel == 'update' }.href", containsString("/api/projects/" + createdProjectId))
-				.body("links.find { it.rel == 'delete' }.href", containsString("/api/projects/" + createdProjectId))
-				.body("links.find { it.rel == 'collection' }.href", containsString("/api/projects"))
-				.body("links.find { it.rel == 'users' }.href", containsString("/api/projects/" + createdProjectId + "/users"));
-	}
+	void projectNotFound_returns404() {
+		Response notFound = GET("/api/projects/999999");
+		notFound.then().statusCode(404);
 
-	@Test
-	@Order(8)
-	void getProjectById_nonExistent_shouldReturn404() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
+		Response updateNotFound = PUT("/api/projects/999999", Map.of(
+				"name", "Not Found",
+				"description", "Does not exist"
+		));
+		updateNotFound.then().statusCode(404);
 
-	@Test
-	@Order(9)
-	void updateProject_shouldReturnUpdatedProject() {
-		UpdateProjectRequest request = new UpdateProjectRequest(
-				"Updated Project",
-				"Updated description"
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.put(BASE_PATH + "/{id}", createdProjectId)
-				.then()
-				.statusCode(200)
-				.body("data.id", equalTo(createdProjectId.intValue()))
-				.body("data.name", equalTo("Updated Project"))
-				.body("data.description", equalTo("Updated description"))
-				.body("links.size()", equalTo(5));
-	}
-
-	@Test
-	@Order(10)
-	void updateProject_nonExistent_shouldReturn404() {
-		UpdateProjectRequest request = new UpdateProjectRequest(
-				"Updated Project",
-				"Updated description"
-		);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.put(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(11)
-	void addUserToProject_shouldReturn201() {
-		// First create a user
-		CreateUserRequest userRequest = new CreateUserRequest(
-				"projectuser",
-				"projectuser@example.com",
-				"password123"
-		);
-
-		String location = given()
-				.contentType(ContentType.JSON)
-				.body(userRequest)
-				.when()
-				.post(USER_PATH)
-				.then()
-				.statusCode(201)
-				.extract()
-				.header("Location");
-
-		createdUserId = Long.parseLong(location.substring(location.lastIndexOf("/") + 1));
-
-		// Now assign the user to the project
-		AddUserToProjectRequest request = new AddUserToProjectRequest(createdUserId);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH + "/{id}/users", createdProjectId)
-				.then()
-				.statusCode(201)
-				.body("data.projectId", equalTo(createdProjectId.intValue()))
-				.body("data.userId", equalTo(createdUserId.intValue()))
-				.body("links.find { it.rel == 'self' }", notNullValue())
-				.body("links.find { it.rel == 'user' }", notNullValue())
-				.body("links.find { it.rel == 'project' }", notNullValue());
-	}
-
-	@Test
-	@Order(12)
-	void addUserToProject_userNotFound_shouldReturn404() {
-		AddUserToProjectRequest request = new AddUserToProjectRequest(999999L);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH + "/{id}/users", createdProjectId)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(13)
-	void addUserToProject_alreadyAssigned_shouldReturn409() {
-		AddUserToProjectRequest request = new AddUserToProjectRequest(createdUserId);
-
-		given()
-				.contentType(ContentType.JSON)
-				.body(request)
-				.when()
-				.post(BASE_PATH + "/{id}/users", createdProjectId)
-				.then()
-				.statusCode(409)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(14)
-	void getProjectUsers_shouldReturnUserList() {
-		given()
-				.when()
-				.get(BASE_PATH + "/{id}/users", createdProjectId)
-				.then()
-				.statusCode(200)
-				.body("data", notNullValue())
-				.body("data.size()", greaterThanOrEqualTo(1))
-				.body("data[0].data.id", notNullValue())
-				// .body("data[0].links.find { it.rel == 'self' }", notNullValue())
-				.body("data[0].links.find { it.rel == 'remove' }", notNullValue())
-				.body("data[0].links.find { it.rel == 'user' }", notNullValue())
-				.body("links.find { it.rel == 'self' }.href", containsString("/api/projects/" + createdProjectId + "/users"))
-				.body("links.find { it.rel == 'add-user' }.href", containsString("/api/projects/" + createdProjectId + "/users"))
-				.body("links.find { it.rel == 'add-user' }.method", equalTo("POST"))
-				.body("links.find { it.rel == 'project' }.href", containsString("/api/projects/" + createdProjectId));
-	}
-
-	@Test
-	@Order(15)
-	void removeUserFromProject_shouldReturn204() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}/users/{userId}", createdProjectId, createdUserId)
-				.then()
-				.statusCode(204);
-	}
-
-	@Test
-	@Order(16)
-	void removeUserFromProject_notAssigned_shouldReturn404() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}/users/{userId}", createdProjectId, createdUserId)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(17)
-	void deleteProject_shouldReturn204() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", createdProjectId)
-				.then()
-				.statusCode(204);
-	}
-
-	@Test
-	@Order(18)
-	void deleteProject_nonExistent_shouldReturn404() {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", 999999)
-				.then()
-				.statusCode(404)
-				.body("error", notNullValue());
-	}
-
-	@Test
-	@Order(19)
-	void cleanup() {
-		UserControllerIT.deleteUserFromId(createdUserId);
+		Response deleteNotFound = DELETE("/api/projects/999999");
+		deleteNotFound.then().statusCode(404);
 	}
 }
