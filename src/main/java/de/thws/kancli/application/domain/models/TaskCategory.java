@@ -4,5 +4,5 @@ public enum TaskCategory {
 	BUG,
 	FEATURE,
 	IMPROVEMENT,
-	RESEARCH 
+	RESEARCH
 }

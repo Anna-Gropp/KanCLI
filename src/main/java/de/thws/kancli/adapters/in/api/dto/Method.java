@@ -13,7 +13,7 @@ public enum Method {
 
 	@Override
 	public String toString() {
-		return switch(this) {
+		return switch (this) {
 			case GET -> "GET";
 			case HEAD -> "HEAD";
 			case POST -> "POST";

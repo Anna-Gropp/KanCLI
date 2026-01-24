@@ -5,7 +5,6 @@ import de.thws.kancli.adapters.in.api.dto.*;
 import de.thws.kancli.adapters.in.api.mappers.UserDTOMapper;
 import de.thws.kancli.application.domain.models.User;
 import de.thws.kancli.application.domain.models.UserId;
-import de.thws.kancli.application.domain.service.PasswordService;
 import de.thws.kancli.application.port.in.Result;
 import de.thws.kancli.application.port.in.user.*;
 import de.thws.kancli.application.port.out.Page;
@@ -17,7 +16,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.Response.Status;
 import jakarta.ws.rs.core.UriInfo;
 
 import java.net.URI;

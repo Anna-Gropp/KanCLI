@@ -42,6 +42,7 @@ public enum APIPath {
 		public static final String TASK = "/tasks";
 		public static final String TAG = "/tags";
 
-		private Path() {}
+		private Path() {
+		}
 	}
 }

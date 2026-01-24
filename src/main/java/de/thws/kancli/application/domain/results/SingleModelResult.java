@@ -28,45 +28,45 @@ import de.thws.kancli.adapters.in.api.models.AbstractDataTransferObject;
  */
 public class SingleModelResult<T> extends AbstractResult {
 
-  /**
-   * an instance of {@link AbstractDataTransferObject} to be returned within the response
-   */
-  protected T result;
+	/**
+	 * an instance of {@link AbstractDataTransferObject} to be returned within the response
+	 */
+	protected T result;
 
-  /**
-   * Defines whether the searched instance of {@link AbstractDataTransferObject} was found in
-   * the database
-   */
-  protected boolean found;
+	/**
+	 * Defines whether the searched instance of {@link AbstractDataTransferObject} was found in
+	 * the database
+	 */
+	protected boolean found;
 
-  /**
-   * Empty constructor and represents that the searched resource was not found
-   */
-  public SingleModelResult() {
-    this.found = false;
-  }
+	/**
+	 * Empty constructor and represents that the searched resource was not found
+	 */
+	public SingleModelResult() {
+		this.found = false;
+	}
 
-  /**
-   * instantiates a SingleModelResult and sets its resource to be returned to the
-   * found one in the database
-   * or to null if no resource was found in the database. It also sets the
-   * {@link SingleModelResult#found} property accordingly
-   */
-  public SingleModelResult(final T result) {
-    this.result = result;
-    this.found = result != null;
-  }
+	/**
+	 * instantiates a SingleModelResult and sets its resource to be returned to the
+	 * found one in the database
+	 * or to null if no resource was found in the database. It also sets the
+	 * {@link SingleModelResult#found} property accordingly
+	 */
+	public SingleModelResult(final T result) {
+		this.result = result;
+		this.found = result != null;
+	}
 
-  /**
-   * @return {@link SingleModelResult#result}
-   */
-  public T getResult() {
-    return this.result;
-  }
+	/**
+	 * @return {@link SingleModelResult#result}
+	 */
+	public T getResult() {
+		return this.result;
+	}
 
-  @Override
-  public boolean isEmpty() {
-    return !this.found;
-  }
+	@Override
+	public boolean isEmpty() {
+		return !this.found;
+	}
 
 }

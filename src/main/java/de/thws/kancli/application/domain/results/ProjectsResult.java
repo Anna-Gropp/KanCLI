@@ -6,12 +6,12 @@ import java.util.List;
 
 public class ProjectsResult extends CollectionModelResult<Project> {
 
-    public ProjectsResult() {
-        super();
-    }
+	public ProjectsResult() {
+		super();
+	}
 
-    public ProjectsResult(final List<Project> projects, int totalNumberOfResult) {
-        super(projects);
-        this.setTotalNumberOfResult(totalNumberOfResult);
-    }
+	public ProjectsResult(final List<Project> projects, int totalNumberOfResult) {
+		super(projects);
+		this.setTotalNumberOfResult(totalNumberOfResult);
+	}
 }

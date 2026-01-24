@@ -37,6 +37,7 @@ public enum QueryParam {
 		public static final String SORT = "sort";
 		public static final String FILTER = "filter";
 
-		private Param() {}
+		private Param() {
+		}
 	}
 }

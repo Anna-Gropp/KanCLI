@@ -14,17 +14,16 @@ import java.lang.reflect.Type;
 import java.util.List;
 
 @Provider
-public class ListMessageBodyWriter implements MessageBodyWriter<List<?>>
-{
+public class ListMessageBodyWriter implements MessageBodyWriter<List<?>> {
 
 	@Override
 	public boolean isWriteable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
-		return List.class.isAssignableFrom(type) && mediaType.isCompatible( MediaType.APPLICATION_XML_TYPE);
+		return List.class.isAssignableFrom(type) && mediaType.isCompatible(MediaType.APPLICATION_XML_TYPE);
 	}
 
 	@Override
 	public void writeTo(List<?> list, Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType,
-		MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) {
+						MultivaluedMap<String, Object> httpHeaders, OutputStream entityStream) {
 		try (OutputStreamWriter writer = new OutputStreamWriter(entityStream)) {
 			writer.write("<universitites>\n");
 

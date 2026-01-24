@@ -11,6 +11,7 @@ public record ProblemDetail(
 ) {
 	// Default per RFC 7807
 	public static final String DEFAULT_TYPE = "about:blank";
+
 	public static ProblemDetail of(Status status, String detail, String instance) {
 		return new ProblemDetail(
 				DEFAULT_TYPE,

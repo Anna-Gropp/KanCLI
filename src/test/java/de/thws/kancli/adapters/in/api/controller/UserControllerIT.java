@@ -22,6 +22,14 @@ public class UserControllerIT {
 	@Inject
 	EntityManager em;
 
+	public static void deleteUserFromId(long id) {
+		given()
+				.when()
+				.delete(BASE_PATH + "/{id}", id)
+				.then()
+				.statusCode(204);
+	}
+
 	@BeforeEach
 	@Transactional
 	void cleanupDb() {
@@ -295,14 +303,6 @@ public class UserControllerIT {
 	void deleteUser_shouldReturn204() {
 		Long id = createUserAndReturnId("testuser", "testuser@example.com", "password123");
 		deleteUserFromId(id);
-	}
-
-	public static void deleteUserFromId(long id) {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(204);
 	}
 
 	@Test

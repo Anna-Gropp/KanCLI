@@ -5,5 +5,5 @@ import de.thws.kancli.application.domain.results.ProjectsResult;
 import de.thws.kancli.application.port.out.PageRequest;
 
 public interface FindProjectsByUser {
-    ProjectsResult findByUserId(UserId userId, PageRequest pageRequest);
+	ProjectsResult findByUserId(UserId userId, PageRequest pageRequest);
 }

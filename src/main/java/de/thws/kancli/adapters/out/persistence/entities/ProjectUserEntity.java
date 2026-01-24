@@ -1,6 +1,7 @@
 package de.thws.kancli.adapters.out.persistence.entities;
 
 import jakarta.persistence.*;
+
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -9,72 +10,93 @@ import java.util.Objects;
 @Table(name = "project_users")
 public class ProjectUserEntity {
 
-    @EmbeddedId
-    private ProjectUserId id;
+	@EmbeddedId
+	private ProjectUserId id;
+	@Column(name = "assigned_at", nullable = false)
+	private LocalDateTime assignedAt;
 
-    public ProjectUserEntity(Long projectId, Long userId, LocalDateTime assignedAt) {
-        this.id = new ProjectUserId(projectId, userId);
-        this.assignedAt = assignedAt;
-    }
+	public ProjectUserEntity(Long projectId, Long userId, LocalDateTime assignedAt) {
+		this.id = new ProjectUserId(projectId, userId);
+		this.assignedAt = assignedAt;
+	}
 
-    @Embeddable
-    public static class ProjectUserId implements Serializable {
+	protected ProjectUserEntity() {
+	}
 
-        @Column(name = "project_id")
-        private Long projectId;
+	public static ProjectUserEntity create() {
+		return new ProjectUserEntity();
+	}
 
-        @Column(name = "user_id")
-        private Long userId;
+	public Long getProjectId() {
+		return id != null ? id.getProjectId() : null;
+	}
 
-        public ProjectUserId() {}
+	public void setProjectId(Long projectId) {
+		if (id == null) id = new ProjectUserId();
+		id.setProjectId(projectId);
+	}
 
-        public ProjectUserId(Long projectId, Long userId) {
-            this.projectId = projectId;
-            this.userId = userId;
-        }
+	public Long getUserId() {
+		return id != null ? id.getUserId() : null;
+	}
 
-        public Long getProjectId() { return projectId; }
-        public void setProjectId(Long projectId) { this.projectId = projectId; }
+	public void setUserId(Long userId) {
+		if (id == null) id = new ProjectUserId();
+		id.setUserId(userId);
+	}
 
-        public Long getUserId() { return userId; }
-        public void setUserId(Long userId) { this.userId = userId; }
+	public LocalDateTime getAssignedAt() {
+		return assignedAt;
+	}
 
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) return true;
-            if (!(o instanceof ProjectUserId)) return false;
-            ProjectUserId that = (ProjectUserId) o;
-            return Objects.equals(projectId, that.projectId) &&
-                Objects.equals(userId, that.userId);
-        }
+	public void setAssignedAt(LocalDateTime assignedAt) {
+		this.assignedAt = assignedAt;
+	}
 
-        @Override
-        public int hashCode() {
-            return Objects.hash(projectId, userId);
-        }
-    }
+	@Embeddable
+	public static class ProjectUserId implements Serializable {
 
-    @Column(name = "assigned_at", nullable = false)
-    private LocalDateTime assignedAt;
+		@Column(name = "project_id")
+		private Long projectId;
 
-    protected ProjectUserEntity() {}
+		@Column(name = "user_id")
+		private Long userId;
 
-    public static ProjectUserEntity create() {
-        return new ProjectUserEntity();
-    }
+		public ProjectUserId() {
+		}
 
-    public Long getProjectId() { return id != null ? id.getProjectId() : null; }
-    public void setProjectId(Long projectId) {
-        if (id == null) id = new ProjectUserId();
-        id.setProjectId(projectId);
-    }
+		public ProjectUserId(Long projectId, Long userId) {
+			this.projectId = projectId;
+			this.userId = userId;
+		}
 
-    public Long getUserId() { return id != null ? id.getUserId() : null; }
-    public void setUserId(Long userId) {
-        if (id == null) id = new ProjectUserId();
-        id.setUserId(userId);
-    }
+		public Long getProjectId() {
+			return projectId;
+		}
 
-    public LocalDateTime getAssignedAt() { return assignedAt; }
-    public void setAssignedAt(LocalDateTime assignedAt) { this.assignedAt = assignedAt; }
+		public void setProjectId(Long projectId) {
+			this.projectId = projectId;
+		}
+
+		public Long getUserId() {
+			return userId;
+		}
+
+		public void setUserId(Long userId) {
+			this.userId = userId;
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			if (this == o) return true;
+			if (!(o instanceof ProjectUserId that)) return false;
+			return Objects.equals(projectId, that.projectId) &&
+					Objects.equals(userId, that.userId);
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(projectId, userId);
+		}
+	}
 }

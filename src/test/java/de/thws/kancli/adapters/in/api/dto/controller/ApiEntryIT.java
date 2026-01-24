@@ -1,12 +1,12 @@
 package de.thws.kancli.adapters.in.api.dto.controller;
 
 import de.thws.kancli.adapters.in.api.dto.APIPath;
-import org.junit.jupiter.api.Test;
 import io.quarkus.test.junit.QuarkusTest;
+import org.junit.jupiter.api.Test;
 
-// https://github.com/rest-assured/rest-assured/wiki/GettingStarted
-import static io.restassured.RestAssured.*;
-import static org.hamcrest.Matchers.*;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.greaterThan;
 
 @QuarkusTest
 public class ApiEntryIT {

@@ -5,23 +5,6 @@ import java.util.function.Function;
 
 public sealed interface Result<T> {
 
-	enum ERROR {
-		NOT_FOUND,
-		ALREADY_EXISTS,
-		VALIDATION_ERROR,
-		CONFLICT;
-
-		@Override
-		public String toString() {
-			return switch (this) {
-				case NOT_FOUND -> "NOT_FOUND";
-				case ALREADY_EXISTS -> "ALREADY_EXISTS";
-				case VALIDATION_ERROR -> "VALIDATION_ERROR";
-				case CONFLICT -> "CONFLICT";
-			};
-		}
-	}
-
 	default boolean isSuccess() {
 		return this instanceof Success;
 	}
@@ -49,7 +32,26 @@ public sealed interface Result<T> {
 		};
 	}
 
-	record Success<T>(T value) implements Result<T> {}
+	enum ERROR {
+		NOT_FOUND,
+		ALREADY_EXISTS,
+		VALIDATION_ERROR,
+		CONFLICT;
 
-	record Failure<T>(String errorCode, String message) implements Result<T> {}
+		@Override
+		public String toString() {
+			return switch (this) {
+				case NOT_FOUND -> "NOT_FOUND";
+				case ALREADY_EXISTS -> "ALREADY_EXISTS";
+				case VALIDATION_ERROR -> "VALIDATION_ERROR";
+				case CONFLICT -> "CONFLICT";
+			};
+		}
+	}
+
+	record Success<T>(T value) implements Result<T> {
+	}
+
+	record Failure<T>(String errorCode, String message) implements Result<T> {
+	}
 }

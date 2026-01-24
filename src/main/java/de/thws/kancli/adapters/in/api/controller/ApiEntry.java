@@ -1,7 +1,10 @@
 package de.thws.kancli.adapters.in.api.controller;
 
 import de.thws.kancli.adapters.in.api.LinkBuilder;
-import de.thws.kancli.adapters.in.api.dto.*;
+import de.thws.kancli.adapters.in.api.dto.APIPath;
+import de.thws.kancli.adapters.in.api.dto.HypermediaResponse;
+import de.thws.kancli.adapters.in.api.dto.Link;
+import de.thws.kancli.adapters.in.api.dto.Method;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -15,6 +18,15 @@ import java.util.List;
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public class ApiEntry {
+	public static int mapErrorToStatus(String errorCode) {
+		return switch (errorCode) {
+			case "NOT_FOUND" -> Response.Status.NOT_FOUND.getStatusCode();
+			case "ALREADY_EXISTS", "CONFLICT" -> Response.Status.CONFLICT.getStatusCode();
+			case "VALIDATION_ERROR" -> Response.Status.BAD_REQUEST.getStatusCode();
+			default -> Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
+		};
+	}
+
 	@GET
 	public HypermediaResponse<Void> getEntryPoint(@Context UriInfo uriInfo) {
 		LinkBuilder lb = new LinkBuilder(uriInfo);
@@ -33,14 +45,5 @@ public class ApiEntry {
 		));
 
 		return response;
-	}
-
-	public static int mapErrorToStatus(String errorCode) {
-		return switch (errorCode) {
-			case "NOT_FOUND" -> Response.Status.NOT_FOUND.getStatusCode();
-			case "ALREADY_EXISTS", "CONFLICT" -> Response.Status.CONFLICT.getStatusCode();
-			case "VALIDATION_ERROR" -> Response.Status.BAD_REQUEST.getStatusCode();
-			default -> Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
-		};
 	}
 }

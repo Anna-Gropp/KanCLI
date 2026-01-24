@@ -19,7 +19,15 @@ import static org.hamcrest.Matchers.*;
 public class TagControllerIT {
 
 	private static final String BASE_PATH = APIPath.Path.BASE + APIPath.Path.TAG;
-	private static ArrayList<Integer> tagIds = new ArrayList<>();
+	private static final ArrayList<Integer> tagIds = new ArrayList<>();
+
+	public static void deleteTagFromId(long id) {
+		given()
+				.when()
+				.delete(BASE_PATH + "/{id}", id)
+				.then()
+				.statusCode(204);
+	}
 
 	@Test
 	@Order(1)
@@ -191,14 +199,6 @@ public class TagControllerIT {
 		for (int id : tagIds) {
 			deleteTagFromId(id);
 		}
-	}
-
-	public static void deleteTagFromId(long id) {
-		given()
-				.when()
-				.delete(BASE_PATH + "/{id}", id)
-				.then()
-				.statusCode(204);
 	}
 
 	@Test

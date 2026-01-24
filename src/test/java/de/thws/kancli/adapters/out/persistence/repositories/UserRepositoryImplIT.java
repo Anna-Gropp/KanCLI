@@ -1,258 +1,253 @@
 package de.thws.kancli.adapters.out.persistence.repositories;
 
-import io.quarkus.test.TestTransaction;
-import io.quarkus.test.junit.QuarkusTest;
-
-import org.junit.jupiter.api.Test;
-import jakarta.inject.Inject;
-
-import java.util.ArrayList;
-import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
-
-import de.thws.kancli.application.domain.models.Project;
-import de.thws.kancli.application.domain.models.ProjectId;
-import de.thws.kancli.application.domain.models.ProjectUser;
-import de.thws.kancli.application.domain.models.User;
-import de.thws.kancli.application.domain.models.UserId;
+import de.thws.kancli.application.domain.models.*;
 import de.thws.kancli.application.domain.results.NoContentResult;
 import de.thws.kancli.application.domain.results.ProjectResult;
 import de.thws.kancli.application.domain.results.UserResult;
 import de.thws.kancli.application.domain.results.UsersResult;
 import de.thws.kancli.application.port.out.PageRequest;
+import io.quarkus.test.TestTransaction;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 public class UserRepositoryImplIT {
 
-    @Inject
-    jakarta.persistence.EntityManager entityManager;
+	@Inject
+	jakarta.persistence.EntityManager entityManager;
 
-    @Inject
-    UserRepositoryImpl userRepository;
+	@Inject
+	UserRepositoryImpl userRepository;
 
-    @Inject
-    ProjectRepositoryImpl projectRepository;
+	@Inject
+	ProjectRepositoryImpl projectRepository;
 
-    @Inject
-    ProjectUserRepositoryImpl projectUserRepository;
+	@Inject
+	ProjectUserRepositoryImpl projectUserRepository;
 
-    @Test
-    @TestTransaction
-    public void create_shouldPersistUser_whenNoIdProvided() {
-        User user = User.createNew("user", "user@example.com", "pwHash");
-        UserResult created = userRepository.create(user);
-        UserId id = created.getResult().getId();
-        UserResult found = userRepository.findById(id);
-        assertEquals("user", found.getResult().getUsername());
-        assertEquals("user@example.com", found.getResult().getEmail());
-    }
+	@Test
+	@TestTransaction
+	public void create_shouldPersistUser_whenNoIdProvided() {
+		User user = User.createNew("user", "user@example.com", "pwHash");
+		UserResult created = userRepository.create(user);
+		UserId id = created.getResult().getId();
+		UserResult found = userRepository.findById(id);
+		assertEquals("user", found.getResult().getUsername());
+		assertEquals("user@example.com", found.getResult().getEmail());
+	}
 
-    @Test
-    @TestTransaction
-    public void create_shouldFail_whenIdIsProvided() {
-        User user = User.reconstitute(
-            new UserId(999999L),
-            "testUser",
-            "test@example.com",
-            "pwHash",
-            java.time.LocalDateTime.now(),
-            java.time.LocalDateTime.now()
-        );
-        assertThrows(IllegalArgumentException.class, () -> userRepository.create(user));
-    }
+	@Test
+	@TestTransaction
+	public void create_shouldFail_whenIdIsProvided() {
+		User user = User.reconstitute(
+				new UserId(999999L),
+				"testUser",
+				"test@example.com",
+				"pwHash",
+				java.time.LocalDateTime.now(),
+				java.time.LocalDateTime.now()
+		);
+		assertThrows(IllegalArgumentException.class, () -> userRepository.create(user));
+	}
 
-    @Test
-    @TestTransaction
-    public void update_shouldFail_whenUserDoesNotExist() {
-        User user = User.reconstitute(
-            new UserId(999999L),
-            "testUser",
-            "test@example.com",
-            "pwHash",
-            java.time.LocalDateTime.now(),
-            java.time.LocalDateTime.now()
-        );
-        assertThrows(IllegalArgumentException.class, () -> userRepository.update(user));
-    }
+	@Test
+	@TestTransaction
+	public void update_shouldFail_whenUserDoesNotExist() {
+		User user = User.reconstitute(
+				new UserId(999999L),
+				"testUser",
+				"test@example.com",
+				"pwHash",
+				java.time.LocalDateTime.now(),
+				java.time.LocalDateTime.now()
+		);
+		assertThrows(IllegalArgumentException.class, () -> userRepository.update(user));
+	}
 
-    @Test
-    @TestTransaction
-    public void update_shouldFail_whenUserHasNoId() {
-        User user = User.createNew("noIdUser", "noid@example.com", "pwHash");
-        assertThrows(IllegalArgumentException.class, () -> userRepository.update(user));
-    }
+	@Test
+	@TestTransaction
+	public void update_shouldFail_whenUserHasNoId() {
+		User user = User.createNew("noIdUser", "noid@example.com", "pwHash");
+		assertThrows(IllegalArgumentException.class, () -> userRepository.update(user));
+	}
 
-    @Test
-    @TestTransaction
-    public void update_shouldModifyUserFieldsCorrectly() {
-        User user = User.createNew("updateUser", "update@example.com", "pwHash");
-        UserResult created = userRepository.create(user);
-        
-        User updatedUser = created.getResult();
-        updatedUser.updateUsername("updatedUser");
-        updatedUser.updateEmail("updated@example.com");
-        updatedUser.updatePassword("updatedHash");  
+	@Test
+	@TestTransaction
+	public void update_shouldModifyUserFieldsCorrectly() {
+		User user = User.createNew("updateUser", "update@example.com", "pwHash");
+		UserResult created = userRepository.create(user);
 
-        UserResult updated = userRepository.update(updatedUser);
+		User updatedUser = created.getResult();
+		updatedUser.updateUsername("updatedUser");
+		updatedUser.updateEmail("updated@example.com");
+		updatedUser.updatePassword("updatedHash");
 
-        assertEquals("updatedUser", updated.getResult().getUsername());
-        assertEquals("updated@example.com", updated.getResult().getEmail());
-        assertEquals("updatedHash", updated.getResult().getPasswordHash());
-    }
+		UserResult updated = userRepository.update(updatedUser);
 
-    @Test
-    @TestTransaction
-    public void deleteById_shouldRemoveUser() {
-        User user = User.createNew("deleteUser", "delete@example.com", "pwHash");
-        UserResult created = userRepository.create(user);
-        UserId id = created.getResult().getId();
+		assertEquals("updatedUser", updated.getResult().getUsername());
+		assertEquals("updated@example.com", updated.getResult().getEmail());
+		assertEquals("updatedHash", updated.getResult().getPasswordHash());
+	}
 
-        NoContentResult deleted = userRepository.deleteById(id);
-        assertNotNull(deleted);
+	@Test
+	@TestTransaction
+	public void deleteById_shouldRemoveUser() {
+		User user = User.createNew("deleteUser", "delete@example.com", "pwHash");
+		UserResult created = userRepository.create(user);
+		UserId id = created.getResult().getId();
 
-        UserResult found = userRepository.findById(id);
-        assertNull(found.getResult());
-    }
+		NoContentResult deleted = userRepository.deleteById(id);
+		assertNotNull(deleted);
 
-    @Test
-    @TestTransaction
-    public void deleteById_shouldNotFail_whenUserDoesNotExist() {
-        NoContentResult deleted = userRepository.deleteById(new UserId(99999L));
-        assertNotNull(deleted);
-    }
+		UserResult found = userRepository.findById(id);
+		assertNull(found.getResult());
+	}
 
-    @Test
-    @TestTransaction
-    public void findAll_shouldReturnAllUsers() {
-        User user1 = User.createNew("allUsers1", "1@example.com", "pwHash");
-        User user2 = User.createNew("allUsers2", "2@example.com", "pwHash");
-        userRepository.create(user1);
-        userRepository.create(user2);
+	@Test
+	@TestTransaction
+	public void deleteById_shouldNotFail_whenUserDoesNotExist() {
+		NoContentResult deleted = userRepository.deleteById(new UserId(99999L));
+		assertNotNull(deleted);
+	}
 
-        UsersResult result = userRepository.findAll(PageRequest.of(0, 10));
-        List<String> usernames = result.getResult().stream()
-                .map(User::getUsername)
-                .toList();
-        assertTrue(usernames.contains("allUsers1"));
-        assertTrue(usernames.contains("allUsers2"));
-    }
+	@Test
+	@TestTransaction
+	public void findAll_shouldReturnAllUsers() {
+		User user1 = User.createNew("allUsers1", "1@example.com", "pwHash");
+		User user2 = User.createNew("allUsers2", "2@example.com", "pwHash");
+		userRepository.create(user1);
+		userRepository.create(user2);
 
-    @Test
-    @TestTransaction
-    public void findAll_shouldReturnCorrectPages() {
-        for (int i = 1; i <= 15; i++) {
-            userRepository.create(User.createNew("user" + i, i + "@example.com", "pwHash"));
-        }
+		UsersResult result = userRepository.findAll(PageRequest.of(0, 10));
+		List<String> usernames = result.getResult().stream()
+				.map(User::getUsername)
+				.toList();
+		assertTrue(usernames.contains("allUsers1"));
+		assertTrue(usernames.contains("allUsers2"));
+	}
 
-        UsersResult page1 = userRepository.findAll(PageRequest.of(0, 10));
-        UsersResult page2 = userRepository.findAll(PageRequest.of(1, 10));
+	@Test
+	@TestTransaction
+	public void findAll_shouldReturnCorrectPages() {
+		for (int i = 1; i <= 15; i++) {
+			userRepository.create(User.createNew("user" + i, i + "@example.com", "pwHash"));
+		}
 
-        assertEquals(10, page1.getResult().size());
-        assertEquals(5, page2.getResult().size());
+		UsersResult page1 = userRepository.findAll(PageRequest.of(0, 10));
+		UsersResult page2 = userRepository.findAll(PageRequest.of(1, 10));
 
-        List<String> usernames1 = page1.getResult().stream().map(User::getUsername).toList();
-        List<String> usernames2 = page2.getResult().stream().map(User::getUsername).toList();
+		assertEquals(10, page1.getResult().size());
+		assertEquals(5, page2.getResult().size());
 
-        for (String name : usernames1) {
-            assertFalse(usernames2.contains(name));
-        }
+		List<String> usernames1 = page1.getResult().stream().map(User::getUsername).toList();
+		List<String> usernames2 = page2.getResult().stream().map(User::getUsername).toList();
 
-        List<String> allUsernames = new ArrayList<>();
-        allUsernames.addAll(usernames1);
-        allUsernames.addAll(usernames2);
+		for (String name : usernames1) {
+			assertFalse(usernames2.contains(name));
+		}
 
-        for (int i = 1; i <= 15; i++) {
-            assertTrue(allUsernames.contains("user" + i));
-        }
-    }
+		List<String> allUsernames = new ArrayList<>();
+		allUsernames.addAll(usernames1);
+		allUsernames.addAll(usernames2);
+
+		for (int i = 1; i <= 15; i++) {
+			assertTrue(allUsernames.contains("user" + i));
+		}
+	}
 
 
-    @Test
-    @TestTransaction
-    public void findByUsernameContaining_shouldReturnMatchingUsers() {
-        User user1 = User.createNew("name1", "user1@example.com", "pw1Hash");
-        userRepository.create(user1);
+	@Test
+	@TestTransaction
+	public void findByUsernameContaining_shouldReturnMatchingUsers() {
+		User user1 = User.createNew("name1", "user1@example.com", "pw1Hash");
+		userRepository.create(user1);
 
-        User user2 = User.createNew("name2", "user2@example.com", "pw2Hash");
-        userRepository.create(user2);
+		User user2 = User.createNew("name2", "user2@example.com", "pw2Hash");
+		userRepository.create(user2);
 
-        UsersResult result = userRepository.findByUsernameContaining("name", PageRequest.of(0, 10));
-        
-        List<String> usernames = result.getResult().stream()
-            .map(User::getUsername)
-            .toList();
-        
-        assertTrue(usernames.contains("name1"));
-        assertTrue(usernames.contains("name2"));
-    }
+		UsersResult result = userRepository.findByUsernameContaining("name", PageRequest.of(0, 10));
 
-    @Test
-    @TestTransaction
-    public void findByEmail_shouldReturnUser() {
-        User user = User.createNew("emailUser", "email@example.com", "pwHash");
-        userRepository.create(user);
+		List<String> usernames = result.getResult().stream()
+				.map(User::getUsername)
+				.toList();
 
-        UserResult found = userRepository.findByEmail("email@example.com");
-        assertEquals("emailUser", found.getResult().getUsername());
-    }
+		assertTrue(usernames.contains("name1"));
+		assertTrue(usernames.contains("name2"));
+	}
 
-    @Test
-    @TestTransaction
-    public void findByUsername_shouldReturnUser() {
-        User user = User.createNew("usernameUser", "user@example.com", "pwHash");
-        userRepository.create(user);
+	@Test
+	@TestTransaction
+	public void findByEmail_shouldReturnUser() {
+		User user = User.createNew("emailUser", "email@example.com", "pwHash");
+		userRepository.create(user);
 
-        UserResult found = userRepository.findByUsername("usernameUser");
-        assertEquals("user@example.com", found.getResult().getEmail());
-    }
+		UserResult found = userRepository.findByEmail("email@example.com");
+		assertEquals("emailUser", found.getResult().getUsername());
+	}
 
-    @Test
-    @TestTransaction
-    public void findByUsernameContaining_shouldReturnEmpty_whenNoMatch() {
-        User user = User.createNew("someUser", "user@example.com", "pwHash");
-        userRepository.create(user);
+	@Test
+	@TestTransaction
+	public void findByUsername_shouldReturnUser() {
+		User user = User.createNew("usernameUser", "user@example.com", "pwHash");
+		userRepository.create(user);
 
-        UsersResult result = userRepository.findByUsernameContaining("xyz", PageRequest.of(0, 10));
-        assertTrue(result.getResult().isEmpty());
-    }
+		UserResult found = userRepository.findByUsername("usernameUser");
+		assertEquals("user@example.com", found.getResult().getEmail());
+	}
 
-    @Test
-    @TestTransaction
-    public void findByProjectId_shouldReturnUsersAssignedToProject() {
-        Project project = Project.createNew("ProjectForUsers", "A project to test users");
-        ProjectResult createdProject = projectRepository.create(project);
-        ProjectId projectId = createdProject.getResult().getId();
-        
-        User user1 = User.createNew("projectUser1", "user1@example.com", "pw1Hash");
-        UserResult createdUser1 = userRepository.create(user1);
-        UserId userId1 = createdUser1.getResult().getId();
+	@Test
+	@TestTransaction
+	public void findByUsernameContaining_shouldReturnEmpty_whenNoMatch() {
+		User user = User.createNew("someUser", "user@example.com", "pwHash");
+		userRepository.create(user);
 
-        User user2 = User.createNew("projectUser2", "user2@example.com", "pw2Hash");
-        UserResult createdUser2 = userRepository.create(user2);
-        UserId userId2 = createdUser2.getResult().getId();
+		UsersResult result = userRepository.findByUsernameContaining("xyz", PageRequest.of(0, 10));
+		assertTrue(result.getResult().isEmpty());
+	}
 
-        ProjectUser projectUser1 = ProjectUser.create(projectId, userId1);
-        projectUserRepository.save(projectUser1);
+	@Test
+	@TestTransaction
+	public void findByProjectId_shouldReturnUsersAssignedToProject() {
+		Project project = Project.createNew("ProjectForUsers", "A project to test users");
+		ProjectResult createdProject = projectRepository.create(project);
+		ProjectId projectId = createdProject.getResult().getId();
 
-        ProjectUser projectUser2 = ProjectUser.create(projectId, userId2);
-        projectUserRepository.save(projectUser2);
+		User user1 = User.createNew("projectUser1", "user1@example.com", "pw1Hash");
+		UserResult createdUser1 = userRepository.create(user1);
+		UserId userId1 = createdUser1.getResult().getId();
 
-        UsersResult result = userRepository.findByProjectId(projectId, PageRequest.of(0, 10));
-        assertNotNull(result);
+		User user2 = User.createNew("projectUser2", "user2@example.com", "pw2Hash");
+		UserResult createdUser2 = userRepository.create(user2);
+		UserId userId2 = createdUser2.getResult().getId();
 
-        List<String> usernames = result.getResult().stream()
-            .map(User::getUsername)
-            .toList();
+		ProjectUser projectUser1 = ProjectUser.create(projectId, userId1);
+		projectUserRepository.save(projectUser1);
 
-        assertTrue(usernames.contains("projectUser1"));
-        assertTrue(usernames.contains("projectUser2"));
-    }
+		ProjectUser projectUser2 = ProjectUser.create(projectId, userId2);
+		projectUserRepository.save(projectUser2);
 
-    @Test
-    @TestTransaction
-    public void findByProjectId_shouldReturnEmpty_whenProjectUnknown() {
-        ProjectId unknownProjectId = new ProjectId(999999L);
-        UsersResult result = userRepository.findByProjectId(unknownProjectId, PageRequest.of(0, 10));
-        assertTrue(result.getResult().isEmpty());
-    }
+		UsersResult result = userRepository.findByProjectId(projectId, PageRequest.of(0, 10));
+		assertNotNull(result);
+
+		List<String> usernames = result.getResult().stream()
+				.map(User::getUsername)
+				.toList();
+
+		assertTrue(usernames.contains("projectUser1"));
+		assertTrue(usernames.contains("projectUser2"));
+	}
+
+	@Test
+	@TestTransaction
+	public void findByProjectId_shouldReturnEmpty_whenProjectUnknown() {
+		ProjectId unknownProjectId = new ProjectId(999999L);
+		UsersResult result = userRepository.findByProjectId(unknownProjectId, PageRequest.of(0, 10));
+		assertTrue(result.getResult().isEmpty());
+	}
 }

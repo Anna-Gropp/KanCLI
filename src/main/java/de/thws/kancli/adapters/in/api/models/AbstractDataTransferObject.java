@@ -25,45 +25,37 @@ import java.io.Serializable;
  * This class specifies the basic requirements, that a Model should fulfill to be
  * used as a resource or a sub-resource.
  */
-public abstract class AbstractDataTransferObject implements Serializable, Cloneable
-{
+public abstract class AbstractDataTransferObject implements Serializable, Cloneable {
 
 	/**
 	 * A unique identifier for the model object
 	 */
 	@PositiveOrZero
 	protected long id;
-
+	protected Link selfLink;
 	/**
 	 * The id of the primary resource the model is related to, when the model is being used as a sub-resource
 	 */
 	@PositiveOrZero
 	private long primaryId;
 
-	protected Link selfLink;
-
-	protected AbstractDataTransferObject( )
-	{
-		this.selfLink = new Link( );
+	protected AbstractDataTransferObject() {
+		this.selfLink = new Link();
 	}
 
-	public long getId( )
-	{
+	public long getId() {
 		return this.id;
 	}
 
-	public void setId( final long id )
-	{
+	public void setId(final long id) {
 		this.id = id;
 	}
 
-	public Link getSelfLink( )
-	{
+	public Link getSelfLink() {
 		return selfLink;
 	}
 
-	public void setSelfLink( Link selfLink )
-	{
+	public void setSelfLink(Link selfLink) {
 		this.selfLink = selfLink;
 	}
 
@@ -71,8 +63,7 @@ public abstract class AbstractDataTransferObject implements Serializable, Clonea
 	 * @return the {@link AbstractDataTransferObject#primaryId} {@link Long}
 	 */
 	@JsonIgnore
-	public long getPrimaryId( )
-	{
+	public long getPrimaryId() {
 		return primaryId;
 	}
 
@@ -81,8 +72,7 @@ public abstract class AbstractDataTransferObject implements Serializable, Clonea
 	 *                  Set the {@link AbstractDataTransferObject#primaryId} to the provided value
 	 */
 	@JsonIgnore
-	public void setPrimaryId( final long primaryId )
-	{
+	public void setPrimaryId(final long primaryId) {
 		this.primaryId = primaryId;
 	}
 
@@ -92,8 +82,7 @@ public abstract class AbstractDataTransferObject implements Serializable, Clonea
 	 * @throws CloneNotSupportedException - if the model couldn't be cloned
 	 */
 	@Override
-	public Object clone( ) throws CloneNotSupportedException
-	{
-		return super.clone( );
+	public Object clone() throws CloneNotSupportedException {
+		return super.clone();
 	}
 }

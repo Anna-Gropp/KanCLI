@@ -4,21 +4,17 @@ import de.thws.kancli.adapters.in.api.models.UniversityDTO;
 
 import java.util.List;
 
-public class UniversitiesResult
-{
+public class UniversitiesResult {
 	private List<UniversityDTO> universities;
 
-	public UniversitiesResult( )
-	{
+	public UniversitiesResult() {
 	}
 
-	public UniversitiesResult( List<UniversityDTO> result )
-	{
+	public UniversitiesResult(List<UniversityDTO> result) {
 		this.universities = result;
 	}
 
-	public List<UniversityDTO> getUniversityDTOs( )
-	{
+	public List<UniversityDTO> getUniversityDTOs() {
 		return universities;
 	}
 }

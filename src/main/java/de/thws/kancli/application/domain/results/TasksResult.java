@@ -6,11 +6,11 @@ import java.util.List;
 
 public class TasksResult extends CollectionModelResult<Task> {
 
-    public TasksResult() {
-        super();
-    }
+	public TasksResult() {
+		super();
+	}
 
-    public TasksResult(final List<Task> tasks, int totalNumberOfResult) {
-        super(tasks);
-    }
+	public TasksResult(final List<Task> tasks, int totalNumberOfResult) {
+		super(tasks);
+	}
 }

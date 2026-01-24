@@ -31,54 +31,54 @@ import java.util.List;
  */
 public class CollectionModelResult<T> extends AbstractResult {
 
-  /**
-   * a collection of the found resources, that descend from {@link AbstractDataTransferObject}
-   * in the database
-   */
-  protected List<T> result;
+	/**
+	 * a collection of the found resources, that descend from {@link AbstractDataTransferObject}
+	 * in the database
+	 */
+	protected List<T> result;
 
-  /**
-   * The total number {@link Integer} of all found results in the database. This
-   * property is handy to distinguish
-   * between the total number of the found results and the number of results sent
-   * in a single response
-   * while applying pagination
-   */
-  protected int totalNumberOfResult;
+	/**
+	 * The total number {@link Integer} of all found results in the database. This
+	 * property is handy to distinguish
+	 * between the total number of the found results and the number of results sent
+	 * in a single response
+	 * while applying pagination
+	 */
+	protected int totalNumberOfResult;
 
-  /**
-   * Empty Constructor, which indicates that no results were found in the database
-   */
-  public CollectionModelResult() {
-    this.result = new LinkedList<>();
-    this.totalNumberOfResult = 0;
-  }
+	/**
+	 * Empty Constructor, which indicates that no results were found in the database
+	 */
+	public CollectionModelResult() {
+		this.result = new LinkedList<>();
+		this.totalNumberOfResult = 0;
+	}
 
-  /**
-   * Constructor to instantiate a {@link CollectionModelResult} ,to set the result
-   * to the given collection
-   * and to set the number of the found results accordingly
-   */
-  public CollectionModelResult(final List<T> result) {
-    this.result = result != null ? result : new LinkedList<>();
-    this.totalNumberOfResult = this.result.size();
-  }
+	/**
+	 * Constructor to instantiate a {@link CollectionModelResult} ,to set the result
+	 * to the given collection
+	 * and to set the number of the found results accordingly
+	 */
+	public CollectionModelResult(final List<T> result) {
+		this.result = result != null ? result : new LinkedList<>();
+		this.totalNumberOfResult = this.result.size();
+	}
 
-  @Override
-  public boolean isEmpty() {
-    return this.result.isEmpty();
-  }
+	@Override
+	public boolean isEmpty() {
+		return this.result.isEmpty();
+	}
 
-  public List<T> getResult() {
-    return this.result;
-  }
+	public List<T> getResult() {
+		return this.result;
+	}
 
-  public int getTotalNumberOfResult() {
-    return this.totalNumberOfResult;
-  }
+	public int getTotalNumberOfResult() {
+		return this.totalNumberOfResult;
+	}
 
-  public void setTotalNumberOfResult(final int totalNumberOfResult) {
-    this.totalNumberOfResult = totalNumberOfResult;
-  }
+	public void setTotalNumberOfResult(final int totalNumberOfResult) {
+		this.totalNumberOfResult = totalNumberOfResult;
+	}
 
 }

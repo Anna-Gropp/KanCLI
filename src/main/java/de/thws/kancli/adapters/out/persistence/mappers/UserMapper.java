@@ -7,35 +7,35 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
 public class UserMapper extends BaseMapper<User, UserEntity> {
-    
-    @Override
-    public User toDomain(UserEntity entity) {
-        if (entity == null) return null;
 
-        return User.reconstitute(
-            UserId.of(entity.getId()),
-            entity.getUsername(),
-            entity.getEmail(),
-            entity.getPasswordHash(),
-            entity.getCreatedAt(),
-            entity.getUpdatedAt()
-        );
-    }
+	@Override
+	public User toDomain(UserEntity entity) {
+		if (entity == null) return null;
 
-    @Override
-    public UserEntity toEntity(User domain) {
-        if (domain == null) return null;
-        
-        final UserEntity entity = UserEntity.create();
-        if (domain.hasId()) {
-            entity.setId(domain.getId().value());
-        }
-        entity.setUsername(domain.getUsername());
-        entity.setEmail(domain.getEmail());
-        entity.setPasswordHash(domain.getPasswordHash());
-        entity.setCreatedAt(domain.getCreatedAt());
-        entity.setUpdatedAt(domain.getUpdatedAt());
-        return entity;
-    }
+		return User.reconstitute(
+				UserId.of(entity.getId()),
+				entity.getUsername(),
+				entity.getEmail(),
+				entity.getPasswordHash(),
+				entity.getCreatedAt(),
+				entity.getUpdatedAt()
+		);
+	}
+
+	@Override
+	public UserEntity toEntity(User domain) {
+		if (domain == null) return null;
+
+		final UserEntity entity = UserEntity.create();
+		if (domain.hasId()) {
+			entity.setId(domain.getId().value());
+		}
+		entity.setUsername(domain.getUsername());
+		entity.setEmail(domain.getEmail());
+		entity.setPasswordHash(domain.getPasswordHash());
+		entity.setCreatedAt(domain.getCreatedAt());
+		entity.setUpdatedAt(domain.getUpdatedAt());
+		return entity;
+	}
 
 }

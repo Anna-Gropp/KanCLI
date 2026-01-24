@@ -1,10 +1,6 @@
 package de.thws.kancli.adapters.in.api.controller;
 
-import de.thws.kancli.adapters.in.api.dto.APIPath;
-import de.thws.kancli.adapters.in.api.dto.AddUserToProjectRequest;
-import de.thws.kancli.adapters.in.api.dto.CreateProjectRequest;
-import de.thws.kancli.adapters.in.api.dto.CreateUserRequest;
-import de.thws.kancli.adapters.in.api.dto.UpdateProjectRequest;
+import de.thws.kancli.adapters.in.api.dto.*;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.MethodOrderer;

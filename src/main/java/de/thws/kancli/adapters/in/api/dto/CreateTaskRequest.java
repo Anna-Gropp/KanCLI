@@ -5,9 +5,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateTaskRequest(
-	@NotBlank @Size(min = 3, max = 200) String title,
-	String description,
-	@NotNull String category,
-	@NotNull Long projectId,
-	Long assignedUserId
-) {}
+		@NotBlank @Size(min = 3, max = 200) String title,
+		String description,
+		@NotNull String category,
+		@NotNull Long projectId,
+		Long assignedUserId
+) {
+}

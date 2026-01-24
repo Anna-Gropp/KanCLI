@@ -1,224 +1,213 @@
 package de.thws.kancli.adapters.out.persistence.repositories;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import org.junit.jupiter.api.Test;
-
 import de.thws.kancli.adapters.out.persistence.entities.TaskTagEntity;
 import de.thws.kancli.adapters.out.persistence.entities.TaskTagEntity.TaskTagId;
-import de.thws.kancli.application.domain.models.ProjectId;
-import de.thws.kancli.application.domain.models.Tag;
-import de.thws.kancli.application.domain.models.TagId;
-import de.thws.kancli.application.domain.models.Task;
-import de.thws.kancli.application.domain.models.TaskCategory;
-import de.thws.kancli.application.domain.models.TaskId;
-import de.thws.kancli.application.domain.models.TaskTag;
+import de.thws.kancli.application.domain.models.*;
 import de.thws.kancli.application.domain.results.TagResult;
 import de.thws.kancli.application.domain.results.TaskResult;
 import io.quarkus.test.TestTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
 public class TaskTagRepositoryImplIT {
 
-    @Inject
-    jakarta.persistence.EntityManager entityManager;
+	@Inject
+	jakarta.persistence.EntityManager entityManager;
 
-    @Inject
-    TaskTagRepositoryImpl taskTagRepository;
-    
-    @Inject
-    TaskRepositoryImpl taskRepository;
+	@Inject
+	TaskTagRepositoryImpl taskTagRepository;
 
-    @Inject
-    TagRepositoryImpl tagRepository;
+	@Inject
+	TaskRepositoryImpl taskRepository;
 
-    private TaskResult createAndPersistTask(String title, String description, TaskCategory category, long projectId) {
-        Task task = Task.createNew(title, description, category, new ProjectId(projectId), null);
-        return taskRepository.create(task);
-    }
+	@Inject
+	TagRepositoryImpl tagRepository;
 
-    private TagResult createAndPersistTag(String name) {
-        Tag tag = Tag.createNew(name);
-        return tagRepository.create(tag);
-    }
+	private TaskResult createAndPersistTask(String title, String description, TaskCategory category, long projectId) {
+		Task task = Task.createNew(title, description, category, new ProjectId(projectId), null);
+		return taskRepository.create(task);
+	}
 
-    @Test
-    @TestTransaction
-    public void save_shouldPersistTaskTag_whenTaskAndTagExist() {
-        TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
-        TagResult tagResult = createAndPersistTag("tagName");
+	private TagResult createAndPersistTag(String name) {
+		Tag tag = Tag.createNew(name);
+		return tagRepository.create(tag);
+	}
 
-        TaskTag taskTag = TaskTag.create(
-            taskResult.getResult().getId(),
-            tagResult.getResult().getId()
-        );
-        taskTagRepository.save(taskTag);
+	@Test
+	@TestTransaction
+	public void save_shouldPersistTaskTag_whenTaskAndTagExist() {
+		TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
+		TagResult tagResult = createAndPersistTag("tagName");
 
-        TaskTagId id = new TaskTagId(
-            taskResult.getResult().getId().value(),
-            tagResult.getResult().getId().value()
-        );
-        var persisted = entityManager.find(TaskTagEntity.class, id);
+		TaskTag taskTag = TaskTag.create(
+				taskResult.getResult().getId(),
+				tagResult.getResult().getId()
+		);
+		taskTagRepository.save(taskTag);
 
-        assertNotNull(persisted);
-        assertEquals(taskResult.getResult().getId().value(), persisted.getTaskId());
-        assertEquals(tagResult.getResult().getId().value(), persisted.getTagId());
-    }
+		TaskTagId id = new TaskTagId(
+				taskResult.getResult().getId().value(),
+				tagResult.getResult().getId().value()
+		);
+		var persisted = entityManager.find(TaskTagEntity.class, id);
 
-    @Test
-    @TestTransaction
-    public void save_shouldFail_whenTaskDoesNotExist() {
-        TagResult tagResult = createAndPersistTag("tag");
+		assertNotNull(persisted);
+		assertEquals(taskResult.getResult().getId().value(), persisted.getTaskId());
+		assertEquals(tagResult.getResult().getId().value(), persisted.getTagId());
+	}
 
-        TaskId id = new TaskId(999L);
-        TaskTag taskTag = TaskTag.create(
-            id,
-            tagResult.getResult().getId()
-        );
+	@Test
+	@TestTransaction
+	public void save_shouldFail_whenTaskDoesNotExist() {
+		TagResult tagResult = createAndPersistTag("tag");
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
-            taskTagRepository.save(taskTag)
-        );
-        String expectedMessage = "Task with id " + id.value() + " does not exist";
-        assertEquals(expectedMessage, e.getMessage());
-    }
+		TaskId id = new TaskId(999L);
+		TaskTag taskTag = TaskTag.create(
+				id,
+				tagResult.getResult().getId()
+		);
 
-    @Test
-    @TestTransaction
-    public void save_shouldFail_whenTagDoesNotExist() {
-        TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
+				taskTagRepository.save(taskTag)
+		);
+		String expectedMessage = "Task with id " + id.value() + " does not exist";
+		assertEquals(expectedMessage, e.getMessage());
+	}
 
-        TagId id = new TagId(999L);
-        TaskTag taskTag = TaskTag.create(
-            taskResult.getResult().getId(),
-            id
-        );
+	@Test
+	@TestTransaction
+	public void save_shouldFail_whenTagDoesNotExist() {
+		TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
-            taskTagRepository.save(taskTag)
-        );
-        String expectedMessage = "Tag with id " + id.value() + " does not exist";
-        assertEquals(expectedMessage, e.getMessage());
-    }
+		TagId id = new TagId(999L);
+		TaskTag taskTag = TaskTag.create(
+				taskResult.getResult().getId(),
+				id
+		);
 
-    @Test
-    @TestTransaction
-    public void save_shouldFail_whenTaskTagAlreadyExists() {
-        TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
-        TagResult tagResult = createAndPersistTag("tagName");
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
+				taskTagRepository.save(taskTag)
+		);
+		String expectedMessage = "Tag with id " + id.value() + " does not exist";
+		assertEquals(expectedMessage, e.getMessage());
+	}
 
-        TaskTag taskTag = TaskTag.create(
-            taskResult.getResult().getId(),
-            tagResult.getResult().getId()
-        );
+	@Test
+	@TestTransaction
+	public void save_shouldFail_whenTaskTagAlreadyExists() {
+		TaskResult taskResult = createAndPersistTask("taskTitle", "taskDescription", TaskCategory.FEATURE, 1L);
+		TagResult tagResult = createAndPersistTag("tagName");
 
-        taskTagRepository.save(taskTag);
+		TaskTag taskTag = TaskTag.create(
+				taskResult.getResult().getId(),
+				tagResult.getResult().getId()
+		);
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> taskTagRepository.save(taskTag));
-        assertTrue(e.getMessage().contains("TaskTag with this combination already exists"));
-    }
+		taskTagRepository.save(taskTag);
 
-    @Test
-    @TestTransaction
-    public void delete_shouldRemoveSingleTaskTag() {
-        TaskResult taskResult = createAndPersistTask(
-            "taskTitle", 
-            "taskDescription", 
-            TaskCategory.FEATURE, 
-            1L
-        );
-        TagResult tagResult = createAndPersistTag("tagName");
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> taskTagRepository.save(taskTag));
+		assertTrue(e.getMessage().contains("TaskTag with this combination already exists"));
+	}
 
-        taskTagRepository.save(
-            TaskTag.create(
-                taskResult.getResult().getId(),
-                tagResult.getResult().getId()
-            )
-        );
+	@Test
+	@TestTransaction
+	public void delete_shouldRemoveSingleTaskTag() {
+		TaskResult taskResult = createAndPersistTask(
+				"taskTitle",
+				"taskDescription",
+				TaskCategory.FEATURE,
+				1L
+		);
+		TagResult tagResult = createAndPersistTag("tagName");
 
-        taskTagRepository.delete(
-            taskResult.getResult().getId(),
-            tagResult.getResult().getId()
-        );
-        entityManager.clear();
-        TaskTagEntity.TaskTagId id = new TaskTagEntity.TaskTagId(
-            taskResult.getResult().getId().value(),
-            tagResult.getResult().getId().value()
-        );
-        assertNull(entityManager.find(TaskTagEntity.class, id));
-    }
+		taskTagRepository.save(
+				TaskTag.create(
+						taskResult.getResult().getId(),
+						tagResult.getResult().getId()
+				)
+		);
 
-    @Test
-    @TestTransaction
-    public void deleteByTagId_shouldRemoveTagFromAllTasks() {
-        TaskResult taskResult1 = createAndPersistTask(
-            "task1Title", 
-            "task1Description", 
-            TaskCategory.FEATURE, 
-            1L
-        );
-        TaskResult taskResult2 = createAndPersistTask(
-            "task2Title", 
-            "task2Description", 
-            TaskCategory.FEATURE, 
-            1L
-        );
-        TagResult tagResult = createAndPersistTag("tagName");
+		taskTagRepository.delete(
+				taskResult.getResult().getId(),
+				tagResult.getResult().getId()
+		);
+		entityManager.clear();
+		TaskTagEntity.TaskTagId id = new TaskTagEntity.TaskTagId(
+				taskResult.getResult().getId().value(),
+				tagResult.getResult().getId().value()
+		);
+		assertNull(entityManager.find(TaskTagEntity.class, id));
+	}
 
-        taskTagRepository.save(TaskTag.create(taskResult1.getResult().getId(), tagResult.getResult().getId()));
-        taskTagRepository.save(TaskTag.create(taskResult2.getResult().getId(), tagResult.getResult().getId()));
+	@Test
+	@TestTransaction
+	public void deleteByTagId_shouldRemoveTagFromAllTasks() {
+		TaskResult taskResult1 = createAndPersistTask(
+				"task1Title",
+				"task1Description",
+				TaskCategory.FEATURE,
+				1L
+		);
+		TaskResult taskResult2 = createAndPersistTask(
+				"task2Title",
+				"task2Description",
+				TaskCategory.FEATURE,
+				1L
+		);
+		TagResult tagResult = createAndPersistTag("tagName");
 
-        taskTagRepository.deleteByTagId(tagResult.getResult().getId());
-        entityManager.clear();
-        assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
-            taskResult1.getResult().getId().value(),
-            tagResult.getResult().getId().value()
-        )));
-    }
+		taskTagRepository.save(TaskTag.create(taskResult1.getResult().getId(), tagResult.getResult().getId()));
+		taskTagRepository.save(TaskTag.create(taskResult2.getResult().getId(), tagResult.getResult().getId()));
 
-    @Test
-    @TestTransaction
-    public void deleteByTaskId_shouldRemoveAllTagsForTask() {
-        TaskResult taskResult = createAndPersistTask(
-            "taskTitle", 
-            "taskDescription", 
-            TaskCategory.FEATURE, 
-            1L
-        );
-        TagResult tagResult1 = createAndPersistTag("t1");
-        TagResult tagResult2 = createAndPersistTag("t2");
+		taskTagRepository.deleteByTagId(tagResult.getResult().getId());
+		entityManager.clear();
+		assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
+				taskResult1.getResult().getId().value(),
+				tagResult.getResult().getId().value()
+		)));
+	}
 
-        taskTagRepository.save(
-            TaskTag.create(
-                taskResult.getResult().getId(),
-                tagResult1.getResult().getId()
-            )
-        );
+	@Test
+	@TestTransaction
+	public void deleteByTaskId_shouldRemoveAllTagsForTask() {
+		TaskResult taskResult = createAndPersistTask(
+				"taskTitle",
+				"taskDescription",
+				TaskCategory.FEATURE,
+				1L
+		);
+		TagResult tagResult1 = createAndPersistTag("t1");
+		TagResult tagResult2 = createAndPersistTag("t2");
 
-        taskTagRepository.save(
-            TaskTag.create(
-                taskResult.getResult().getId(),
-                tagResult2.getResult().getId()
-            )
-        );
+		taskTagRepository.save(
+				TaskTag.create(
+						taskResult.getResult().getId(),
+						tagResult1.getResult().getId()
+				)
+		);
 
-        taskTagRepository.deleteByTaskId(taskResult.getResult().getId());
-        entityManager.clear();
-        assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
-            taskResult.getResult().getId().value(),
-            tagResult1.getResult().getId().value()
-        )));
-        assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
-            taskResult.getResult().getId().value(),
-            tagResult2.getResult().getId().value()
-        )));
-    }
+		taskTagRepository.save(
+				TaskTag.create(
+						taskResult.getResult().getId(),
+						tagResult2.getResult().getId()
+				)
+		);
+
+		taskTagRepository.deleteByTaskId(taskResult.getResult().getId());
+		entityManager.clear();
+		assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
+				taskResult.getResult().getId().value(),
+				tagResult1.getResult().getId().value()
+		)));
+		assertNull(entityManager.find(TaskTagEntity.class, new TaskTagEntity.TaskTagId(
+				taskResult.getResult().getId().value(),
+				tagResult2.getResult().getId().value()
+		)));
+	}
 
 
 }

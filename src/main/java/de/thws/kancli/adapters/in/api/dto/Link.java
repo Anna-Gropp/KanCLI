@@ -5,4 +5,5 @@ public record Link(
 		String href,
 		Method method,
 		String title
-) {}
+) {
+}

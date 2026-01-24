@@ -4,14 +4,11 @@ import de.thws.kancli.application.domain.models.University;
 
 import java.util.List;
 
-public class UniversitiesResult extends CollectionModelResult<University>
-{
-	public UniversitiesResult( )
-	{
+public class UniversitiesResult extends CollectionModelResult<University> {
+	public UniversitiesResult() {
 	}
 
-	public UniversitiesResult( List<University> result )
-	{
-		super( result );
+	public UniversitiesResult(List<University> result) {
+		super(result);
 	}
 }
