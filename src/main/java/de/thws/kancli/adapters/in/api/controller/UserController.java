@@ -20,6 +20,7 @@ import jakarta.ws.rs.core.UriInfo;
 
 import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Path(APIPath.Path.BASE + APIPath.Path.USER)
@@ -84,9 +85,10 @@ public class UserController {
 				.map(mapper::toDTO)
 				.toList();
 
-		PagedResponse<UserData> response = PagedResponse.from(userPage, mappedContent, links);
+		PagedResponse<UserData> response = PagedResponse.from(userPage, mappedContent);
+		String linkHeader = LinkBuilder.toLinkHeader(links);
 
-		return Response.ok(response).build();
+		return Response.ok(response).header("Link", linkHeader).build();
 	}
 
 	@POST
@@ -105,14 +107,15 @@ public class UserController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<UserData> response = new HypermediaResponse<>(userData);
-				addUserLinks(linkBuilder, response, userData.id());
+				List<Link> links = buildUserLinks(linkBuilder, userData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
 				URI location = URI.create(linkBuilder.buildUri(
 						APIPath.Path.BASE + APIPath.Path.USER + "/{id}",
 						userData.id()
 				));
 
-				yield Response.created(location).entity(response).build();
+				yield Response.created(location).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<User> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -151,9 +154,10 @@ public class UserController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<UserData> response = new HypermediaResponse<>(userData);
-				addUserLinks(linkBuilder, response, userData.id());
+				List<Link> links = buildUserLinks(linkBuilder, userData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<User> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -177,34 +181,13 @@ public class UserController {
 		};
 	}
 
-	private void addUserLinks(LinkBuilder linkBuilder, HypermediaResponse<UserData> response, Long userId) {
+	private List<Link> buildUserLinks(LinkBuilder linkBuilder, Long userId) {
 		String path_id = API_PATH + "/{id}";
-		response.addLink(
-				"self",
-				linkBuilder.buildUri(path_id, userId),
-				Method.GET,
-				"Self"
-		);
-
-		response.addLink(
-				"update",
-				linkBuilder.buildUri(path_id, userId),
-				Method.PUT,
-				"Update User"
-		);
-
-		response.addLink(
-				"delete",
-				linkBuilder.buildUri(path_id, userId),
-				Method.DELETE,
-				"Delete User"
-		);
-
-		response.addLink(
-				"collection",
-				linkBuilder.buildUri(API_PATH),
-				Method.GET,
-				"User List"
+		return List.of(
+				new Link("self", linkBuilder.buildUri(path_id, userId), Method.GET, "Self"),
+				new Link("update", linkBuilder.buildUri(path_id, userId), Method.PUT, "Update User"),
+				new Link("delete", linkBuilder.buildUri(path_id, userId), Method.DELETE, "Delete User"),
+				new Link("collection", linkBuilder.buildUri(API_PATH), Method.GET, "User List")
 		);
 	}
 }

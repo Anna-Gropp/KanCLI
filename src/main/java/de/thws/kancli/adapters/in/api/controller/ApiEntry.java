@@ -28,11 +28,12 @@ public class ApiEntry {
 	}
 
 	@GET
-	public HypermediaResponse<Void> getEntryPoint(@Context UriInfo uriInfo) {
+	public Response getEntryPoint(@Context UriInfo uriInfo) {
 		LinkBuilder lb = new LinkBuilder(uriInfo);
 
 		HypermediaResponse<Void> response = new HypermediaResponse<>();
-		response.setLinks(List.of(
+
+		List<Link> links = List.of(
 				new Link("self", lb.buildUri(APIPath.BASE), Method.GET, "self"),
 				new Link("users", lb.buildUri(APIPath.BASE, APIPath.USER), Method.GET, "List all users"),
 				new Link("create-user", lb.buildUri(APIPath.BASE, APIPath.USER), Method.POST, "Create a new user"),
@@ -42,8 +43,9 @@ public class ApiEntry {
 				new Link("create-task", lb.buildUri(APIPath.BASE, APIPath.TASK), Method.POST, "Create a new task"),
 				new Link("tags", lb.buildUri(APIPath.BASE, APIPath.TAG), Method.GET, "List all tags"),
 				new Link("create-tag", lb.buildUri(APIPath.BASE, APIPath.TAG), Method.POST, "Create a new tag")
-		));
+		);
 
-		return response;
+		String linkHeader = LinkBuilder.toLinkHeader(links);
+		return Response.ok(response).header("Link", linkHeader).build();
 	}
 }

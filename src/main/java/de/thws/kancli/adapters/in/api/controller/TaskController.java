@@ -148,9 +148,10 @@ public class TaskController {
 				.map(taskMapper::toDTO)
 				.toList();
 
-		PagedResponse<TaskData> response = PagedResponse.from(taskPage, mappedContent, links);
+		PagedResponse<TaskData> response = PagedResponse.from(taskPage, mappedContent);
+		String linkHeader = LinkBuilder.toLinkHeader(links);
 
-		return Response.ok(response).build();
+		return Response.ok(response).header("Link", linkHeader).build();
 	}
 
 	@POST
@@ -185,14 +186,15 @@ public class TaskController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<TaskData> response = new HypermediaResponse<>(taskData);
-				addTaskLinks(linkBuilder, response, taskData.id(), taskData.projectId());
+				List<Link> links = buildTaskLinks(linkBuilder, taskData.id(), taskData.projectId());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
 				URI location = URI.create(linkBuilder.buildUri(
 						APIPath.Path.BASE + APIPath.Path.TASK + "/{id}",
 						taskData.id()
 				));
 
-				yield Response.created(location).entity(response).build();
+				yield Response.created(location).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Task> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -279,60 +281,20 @@ public class TaskController {
 			case Result.Success<List<Tag>> success -> {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
-				List<HypermediaResponse<TagData>> tagResponses = success.value().stream()
-						.map(tag -> {
-							TagData tagData = tagMapper.toDTO(tag);
-							HypermediaResponse<TagData> tagResponse = new HypermediaResponse<>(tagData);
-
-							tagResponse.addLink(
-									"self",
-									linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.TAG + "/{id}", tagData.id()),
-									Method.GET,
-									"Self"
-							);
-
-							tagResponse.addLink(
-									"remove",
-									linkBuilder.buildUri(API_PATH + "/{taskId}/tags/{tagId}", id, tagData.id()),
-									Method.DELETE,
-									"Remove from Task"
-							);
-
-							tagResponse.addLink(
-									"tag",
-									linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.TAG + "/{id}", tagData.id()),
-									Method.GET,
-									"Tag Details"
-							);
-
-							return tagResponse;
-						})
+				List<TagData> tagDataList = success.value().stream()
+						.map(tagMapper::toDTO)
 						.toList();
 
-				HypermediaResponse<List<HypermediaResponse<TagData>>> response = new HypermediaResponse<>(tagResponses);
+				HypermediaResponse<List<TagData>> response = new HypermediaResponse<>(tagDataList);
 
-				response.addLink(
-						"self",
-						linkBuilder.buildUri(API_PATH + "/{id}/tags", id),
-						Method.GET,
-						"Self"
+				List<Link> links = List.of(
+						new Link("self", linkBuilder.buildUri(API_PATH + "/{id}/tags", id), Method.GET, "Self"),
+						new Link("add-tag", linkBuilder.buildUri(API_PATH + "/{id}/tags", id), Method.POST, "Add Tag to Task"),
+						new Link("task", linkBuilder.buildUri(API_PATH + "/{id}", id), Method.GET, "Task Details")
 				);
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				response.addLink(
-						"add-tag",
-						linkBuilder.buildUri(API_PATH + "/{id}/tags", id),
-						Method.POST,
-						"Add Tag to Task"
-				);
-
-				response.addLink(
-						"task",
-						linkBuilder.buildUri(API_PATH + "/{id}", id),
-						Method.GET,
-						"Task Details"
-				);
-
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<List<Tag>> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -365,28 +327,14 @@ public class TaskController {
 
 				HypermediaResponse<Map<String, Object>> response = new HypermediaResponse<>(responseData);
 
-				response.addLink(
-						"self",
-						linkBuilder.buildUri(API_PATH + "/{taskId}/tags/{tagId}", id, request.tagId()),
-						Method.GET,
-						"Self"
+				List<Link> links = List.of(
+						new Link("self", linkBuilder.buildUri(API_PATH + "/{taskId}/tags/{tagId}", id, request.tagId()), Method.GET, "Self"),
+						new Link("tag", linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.TAG + "/{id}", request.tagId()), Method.GET, "Tag Details"),
+						new Link("task", linkBuilder.buildUri(API_PATH + "/{id}", id), Method.GET, "Task Details")
 				);
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				response.addLink(
-						"tag",
-						linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.TAG + "/{id}", request.tagId()),
-						Method.GET,
-						"Tag Details"
-				);
-
-				response.addLink(
-						"task",
-						linkBuilder.buildUri(API_PATH + "/{id}", id),
-						Method.GET,
-						"Task Details"
-				);
-
-				yield Response.status(Status.CREATED).entity(response).build();
+				yield Response.status(Status.CREATED).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Task> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -419,9 +367,10 @@ public class TaskController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<TaskData> response = new HypermediaResponse<>(taskData);
-				addTaskLinks(linkBuilder, response, taskData.id(), taskData.projectId());
+				List<Link> links = buildTaskLinks(linkBuilder, taskData.id(), taskData.projectId());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Task> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -430,63 +379,18 @@ public class TaskController {
 		};
 	}
 
-	private void addTaskLinks(LinkBuilder linkBuilder, HypermediaResponse<TaskData> response, Long taskId, Long projectId) {
+	private List<Link> buildTaskLinks(LinkBuilder linkBuilder, Long taskId, Long projectId) {
 		String path_id = API_PATH + "/{id}";
 
-		response.addLink(
-				"self",
-				linkBuilder.buildUri(path_id, taskId),
-				Method.GET,
-				"Self"
-		);
-
-		response.addLink(
-				"update",
-				linkBuilder.buildUri(path_id, taskId),
-				Method.PUT,
-				"Update Task"
-		);
-
-		response.addLink(
-				"delete",
-				linkBuilder.buildUri(path_id, taskId),
-				Method.DELETE,
-				"Delete Task"
-		);
-
-		response.addLink(
-				"update-state",
-				linkBuilder.buildUri(API_PATH + "/{id}/state", taskId),
-				Method.PATCH,
-				"Update Task State"
-		);
-
-		response.addLink(
-				"tags",
-				linkBuilder.buildUri(API_PATH + "/{id}/tags", taskId),
-				Method.GET,
-				"Task Tags"
-		);
-
-		response.addLink(
-				"add-tag",
-				linkBuilder.buildUri(API_PATH + "/{id}/tags", taskId),
-				Method.POST,
-				"Add Tag to Task"
-		);
-
-		response.addLink(
-				"collection",
-				linkBuilder.buildUri(API_PATH),
-				Method.GET,
-				"Task List"
-		);
-
-		response.addLink(
-				"project",
-				linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.PROJECT + "/{id}", projectId),
-				Method.GET,
-				"Project Details"
+		return List.of(
+				new Link("self", linkBuilder.buildUri(path_id, taskId), Method.GET, "Self"),
+				new Link("update", linkBuilder.buildUri(path_id, taskId), Method.PUT, "Update Task"),
+				new Link("delete", linkBuilder.buildUri(path_id, taskId), Method.DELETE, "Delete Task"),
+				new Link("update-state", linkBuilder.buildUri(API_PATH + "/{id}/state", taskId), Method.PATCH, "Update Task State"),
+				new Link("tags", linkBuilder.buildUri(API_PATH + "/{id}/tags", taskId), Method.GET, "Task Tags"),
+				new Link("add-tag", linkBuilder.buildUri(API_PATH + "/{id}/tags", taskId), Method.POST, "Add Tag to Task"),
+				new Link("collection", linkBuilder.buildUri(API_PATH), Method.GET, "Task List"),
+				new Link("project", linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.PROJECT + "/{id}", projectId), Method.GET, "Project Details")
 		);
 	}
 }

@@ -23,6 +23,7 @@ import jakarta.ws.rs.core.UriInfo;
 
 import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Path(APIPath.Path.BASE + APIPath.Path.TAG)
@@ -84,9 +85,10 @@ public class TagController {
 				.map(mapper::toDTO)
 				.toList();
 
-		PagedResponse<TagData> response = PagedResponse.from(tagPage, mappedContent, links);
+		PagedResponse<TagData> response = PagedResponse.from(tagPage, mappedContent);
+		String linkHeader = LinkBuilder.toLinkHeader(links);
 
-		return Response.ok(response).build();
+		return Response.ok(response).header("Link", linkHeader).build();
 	}
 
 	@POST
@@ -99,14 +101,15 @@ public class TagController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<TagData> response = new HypermediaResponse<>(tagData);
-				addTagLinks(linkBuilder, response, tagData.id());
+				List<Link> links = buildTagLinks(linkBuilder, tagData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
 				URI location = URI.create(linkBuilder.buildUri(
 						API_PATH + "/{id}",
 						tagData.id()
 				));
 
-				yield Response.created(location).entity(response).build();
+				yield Response.created(location).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Tag> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -144,9 +147,10 @@ public class TagController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<TagData> response = new HypermediaResponse<>(tagData);
-				addTagLinks(linkBuilder, response, tagData.id());
+				List<Link> links = buildTagLinks(linkBuilder, tagData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Tag> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -155,27 +159,12 @@ public class TagController {
 		};
 	}
 
-	private void addTagLinks(LinkBuilder linkBuilder, HypermediaResponse<TagData> response, Long tagId) {
+	private List<Link> buildTagLinks(LinkBuilder linkBuilder, Long tagId) {
 		String path_id = API_PATH + "/{id}";
-		response.addLink(
-				"self",
-				linkBuilder.buildUri(path_id, tagId),
-				Method.GET,
-				"Self"
-		);
-
-		response.addLink(
-				"delete",
-				linkBuilder.buildUri(path_id, tagId),
-				Method.DELETE,
-				"Delete Tag"
-		);
-
-		response.addLink(
-				"collection",
-				linkBuilder.buildUri(API_PATH),
-				Method.GET,
-				"Tag List"
+		return List.of(
+				new Link("self", linkBuilder.buildUri(path_id, tagId), Method.GET, "Self"),
+				new Link("delete", linkBuilder.buildUri(path_id, tagId), Method.DELETE, "Delete Tag"),
+				new Link("collection", linkBuilder.buildUri(API_PATH), Method.GET, "Tag List")
 		);
 	}
 }

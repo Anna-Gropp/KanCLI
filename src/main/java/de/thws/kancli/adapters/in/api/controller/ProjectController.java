@@ -98,9 +98,10 @@ public class ProjectController {
 				.map(projectMapper::toDTO)
 				.toList();
 
-		PagedResponse<ProjectData> response = PagedResponse.from(projectPage, mappedContent, links);
+		PagedResponse<ProjectData> response = PagedResponse.from(projectPage, mappedContent);
+		String linkHeader = LinkBuilder.toLinkHeader(links);
 
-		return Response.ok(response).build();
+		return Response.ok(response).header("Link", linkHeader).build();
 	}
 
 	@POST
@@ -123,14 +124,15 @@ public class ProjectController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<ProjectData> response = new HypermediaResponse<>(projectData);
-				addProjectLinks(linkBuilder, response, projectData.id());
+				List<Link> links = buildProjectLinks(linkBuilder, projectData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
 				URI location = URI.create(linkBuilder.buildUri(
 						APIPath.Path.BASE + APIPath.Path.PROJECT + "/{id}",
 						projectData.id()
 				));
 
-				yield Response.created(location).entity(response).build();
+				yield Response.created(location).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Project> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -185,54 +187,20 @@ public class ProjectController {
 			case Result.Success<List<User>> success -> {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
-				List<HypermediaResponse<UserData>> userResponses = success.value().stream()
-						.map(user -> {
-							UserData userData = userMapper.toDTO(user);
-							HypermediaResponse<UserData> userResponse = new HypermediaResponse<>(userData);
-
-							userResponse.addLink(
-									"remove",
-									linkBuilder.buildUri(API_PATH + "/{projectId}/users/{userId}", id, userData.id()),
-									Method.DELETE,
-									"Remove from Project"
-							);
-
-							userResponse.addLink(
-									"user",
-									linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.USER + "/{id}", userData.id()),
-									Method.GET,
-									"User Details"
-							);
-
-							return userResponse;
-						})
+				List<UserData> userDataList = success.value().stream()
+						.map(userMapper::toDTO)
 						.toList();
 
-				// Wrap the user list with collection-level links
-				HypermediaResponse<List<HypermediaResponse<UserData>>> response = new HypermediaResponse<>(userResponses);
+				HypermediaResponse<List<UserData>> response = new HypermediaResponse<>(userDataList);
 
-				response.addLink(
-						"self",
-						linkBuilder.buildUri(API_PATH + "/{id}/users", id),
-						Method.GET,
-						"Self"
+				List<Link> links = List.of(
+						new Link("self", linkBuilder.buildUri(API_PATH + "/{id}/users", id), Method.GET, "Self"),
+						new Link("add-user", linkBuilder.buildUri(API_PATH + "/{id}/users", id), Method.POST, "Add User to Project"),
+						new Link("project", linkBuilder.buildUri(API_PATH + "/{id}", id), Method.GET, "Project Details")
 				);
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				response.addLink(
-						"add-user",
-						linkBuilder.buildUri(API_PATH + "/{id}/users", id),
-						Method.POST,
-						"Add User to Project"
-				);
-
-				response.addLink(
-						"project",
-						linkBuilder.buildUri(API_PATH + "/{id}", id),
-						Method.GET,
-						"Project Details"
-				);
-
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<List<User>> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -256,8 +224,6 @@ public class ProjectController {
 
 		return switch (result) {
 			case Result.Success<ProjectUser> success -> {
-				// We need to fetch the actual user to return UserData
-				// For now, we'll return a simple response with the assignment info
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				Map<String, Object> responseData = Map.of(
@@ -267,28 +233,14 @@ public class ProjectController {
 
 				HypermediaResponse<Map<String, Object>> response = new HypermediaResponse<>(responseData);
 
-				response.addLink(
-						"self",
-						linkBuilder.buildUri(API_PATH + "/{projectId}/users/{userId}", id, request.userId()),
-						Method.GET,
-						"Self"
+				List<Link> links = List.of(
+						new Link("self", linkBuilder.buildUri(API_PATH + "/{projectId}/users/{userId}", id, request.userId()), Method.GET, "Self"),
+						new Link("user", linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.USER + "/{id}", request.userId()), Method.GET, "User Details"),
+						new Link("project", linkBuilder.buildUri(API_PATH + "/{id}", id), Method.GET, "Project Details")
 				);
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				response.addLink(
-						"user",
-						linkBuilder.buildUri(APIPath.Path.BASE + APIPath.Path.USER + "/{id}", request.userId()),
-						Method.GET,
-						"User Details"
-				);
-
-				response.addLink(
-						"project",
-						linkBuilder.buildUri(API_PATH + "/{id}", id),
-						Method.GET,
-						"Project Details"
-				);
-
-				yield Response.status(Status.CREATED).entity(response).build();
+				yield Response.status(Status.CREATED).entity(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<ProjectUser> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -321,9 +273,10 @@ public class ProjectController {
 				LinkBuilder linkBuilder = new LinkBuilder(uriInfo);
 
 				HypermediaResponse<ProjectData> response = new HypermediaResponse<>(projectData);
-				addProjectLinks(linkBuilder, response, projectData.id());
+				List<Link> links = buildProjectLinks(linkBuilder, projectData.id());
+				String linkHeader = LinkBuilder.toLinkHeader(links);
 
-				yield Response.ok(response).build();
+				yield Response.ok(response).header("Link", linkHeader).build();
 			}
 			case Result.Failure<Project> failure -> Response
 					.status(ApiEntry.mapErrorToStatus(failure.errorCode()))
@@ -332,42 +285,15 @@ public class ProjectController {
 		};
 	}
 
-	private void addProjectLinks(LinkBuilder linkBuilder, HypermediaResponse<ProjectData> response, Long projectId) {
+	private List<Link> buildProjectLinks(LinkBuilder linkBuilder, Long projectId) {
 		String path_id = API_PATH + "/{id}";
 
-		response.addLink(
-				"self",
-				linkBuilder.buildUri(path_id, projectId),
-				Method.GET,
-				"Self"
-		);
-
-		response.addLink(
-				"update",
-				linkBuilder.buildUri(path_id, projectId),
-				Method.PUT,
-				"Update Project"
-		);
-
-		response.addLink(
-				"delete",
-				linkBuilder.buildUri(path_id, projectId),
-				Method.DELETE,
-				"Delete Project"
-		);
-
-		response.addLink(
-				"collection",
-				linkBuilder.buildUri(API_PATH),
-				Method.GET,
-				"Project List"
-		);
-
-		response.addLink(
-				"users",
-				linkBuilder.buildUri(API_PATH + "/{id}/users", projectId),
-				Method.GET,
-				"Project Users"
+		return List.of(
+				new Link("self", linkBuilder.buildUri(path_id, projectId), Method.GET, "Self"),
+				new Link("update", linkBuilder.buildUri(path_id, projectId), Method.PUT, "Update Project"),
+				new Link("delete", linkBuilder.buildUri(path_id, projectId), Method.DELETE, "Delete Project"),
+				new Link("collection", linkBuilder.buildUri(API_PATH), Method.GET, "Project List"),
+				new Link("users", linkBuilder.buildUri(API_PATH + "/{id}/users", projectId), Method.GET, "Project Users")
 		);
 	}
 }

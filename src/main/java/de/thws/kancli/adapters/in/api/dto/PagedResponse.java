@@ -10,16 +10,14 @@ public class PagedResponse<T> {
 	private int size;
 	private long totalElements;
 	private int totalPages;
-	private List<Link> links;
 
-	public static <T, D> PagedResponse<D> from(Page<T> page, List<D> mappedContent, List<Link> links) {
+	public static <T, D> PagedResponse<D> from(Page<T> page, List<D> mappedContent) {
 		PagedResponse<D> response = new PagedResponse<>();
 		response.setContent(mappedContent);
 		response.setPage(page.pageNumber());
 		response.setSize(page.pageSize());
 		response.setTotalElements(page.totalElements());
 		response.setTotalPages(page.totalPages());
-		response.setLinks(links);
 		return response;
 	}
 
@@ -61,13 +59,5 @@ public class PagedResponse<T> {
 
 	public void setTotalPages(int totalPages) {
 		this.totalPages = totalPages;
-	}
-
-	public List<Link> getLinks() {
-		return links;
-	}
-
-	public void setLinks(List<Link> links) {
-		this.links = links;
 	}
 }
