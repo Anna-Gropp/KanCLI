@@ -20,19 +20,14 @@ class PagedResponseTest {
 				3
 		);
 		List<String> mappedContent = List.of("mapped1", "mapped2");
-		List<Link> links = List.of(
-				new Link("self", "/api/items?page=1", Method.GET, null),
-				new Link("next", "/api/items?page=2", Method.GET, null)
-		);
 
-		PagedResponse<String> response = PagedResponse.from(page, mappedContent, links);
+		PagedResponse<String> response = PagedResponse.from(page, mappedContent);
 
 		assertEquals(mappedContent, response.getContent());
 		assertEquals(1, response.getPage());
 		assertEquals(10, response.getSize());
 		assertEquals(25L, response.getTotalElements());
 		assertEquals(3, response.getTotalPages());
-		assertEquals(links, response.getLinks());
 	}
 
 	@Test
@@ -44,7 +39,6 @@ class PagedResponseTest {
 		assertEquals(0, response.getSize());
 		assertEquals(0L, response.getTotalElements());
 		assertEquals(0, response.getTotalPages());
-		assertNull(response.getLinks());
 	}
 
 	@Test
@@ -94,19 +88,6 @@ class PagedResponseTest {
 	}
 
 	@Test
-	void shouldSetAndGetLinks() {
-		PagedResponse<String> response = new PagedResponse<>();
-		List<Link> links = List.of(
-				new Link("self", "/api/items", Method.GET, null),
-				new Link("first", "/api/items?page=0", Method.GET, null)
-		);
-
-		response.setLinks(links);
-
-		assertEquals(links, response.getLinks());
-	}
-
-	@Test
 	void shouldHandleNullContent() {
 		Page<String> page = new Page<>(
 				null,
@@ -116,24 +97,8 @@ class PagedResponseTest {
 				0
 		);
 
-		PagedResponse<String> response = PagedResponse.from(page, null, List.of());
+		PagedResponse<String> response = PagedResponse.from(page, null);
 
 		assertNull(response.getContent());
-	}
-
-	@Test
-	void shouldHandleEmptyLinks() {
-		Page<String> page = new Page<>(
-				List.of(),
-				0,
-				10,
-				0L,
-				0
-		);
-		List<Link> emptyLinks = List.of();
-
-		PagedResponse<String> response = PagedResponse.from(page, List.of(), emptyLinks);
-
-		assertEquals(emptyLinks, response.getLinks());
 	}
 }

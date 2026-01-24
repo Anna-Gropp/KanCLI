@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -52,11 +54,30 @@ public class EndToEndHypermediaIT {
 
 	// ---------- Link parsing / resolving (hypermedia core) ----------
 
+	private static List<Map<String, Object>> parseLinksFromHeader(String linkHeader) {
+		if (linkHeader == null || linkHeader.isBlank()) return List.of();
+		List<Map<String, Object>> result = new ArrayList<>();
+		for (String part : linkHeader.split(",\\s*(?=<)")) {
+			Map<String, Object> link = new HashMap<>();
+			// Parse: <href>; rel="value"; type="METHOD"; title="title"
+			Matcher hrefMatcher = Pattern.compile("<([^>]+)>").matcher(part);
+			if (hrefMatcher.find()) link.put("href", hrefMatcher.group(1));
+			Matcher relMatcher = Pattern.compile("rel=\"([^\"]+)\"").matcher(part);
+			if (relMatcher.find()) link.put("rel", relMatcher.group(1));
+			Matcher typeMatcher = Pattern.compile("type=\"([^\"]+)\"").matcher(part);
+			if (typeMatcher.find()) link.put("method", typeMatcher.group(1));
+			result.add(link);
+		}
+		return result;
+	}
+
 	@SuppressWarnings("unchecked")
 	private static List<Map<String, Object>> linksOf(Response r) {
-		List<Map<String, Object>> links = r.jsonPath().getList("links");
-		if (links == null) throw new AssertionError("Response has no 'links' array");
-		return links;
+		String linkHeader = r.getHeader("Link");
+		if (linkHeader == null || linkHeader.isBlank()) {
+			throw new AssertionError("Response has no 'Link' header");
+		}
+		return parseLinksFromHeader(linkHeader);
 	}
 
 	private static Map<String, Object> findLink(Response r, Predicate<Map<String, Object>> predicate, String debugName) {
@@ -67,8 +88,9 @@ public class EndToEndHypermediaIT {
 	}
 
 	private static String rels(Response r) {
-		List<Map<String, Object>> links = r.jsonPath().getList("links");
-		if (links == null) return "[]";
+		String linkHeader = r.getHeader("Link");
+		if (linkHeader == null || linkHeader.isBlank()) return "[]";
+		List<Map<String, Object>> links = parseLinksFromHeader(linkHeader);
 		List<String> rels = new ArrayList<>();
 		for (Map<String, Object> l : links) {
 			Object rel = l.get("rel");
@@ -127,16 +149,26 @@ public class EndToEndHypermediaIT {
 
 	private static Response apiRoot() {
 		Response r = GET(API_ROOT);
-		r.then().statusCode(200).body("links", notNullValue());
+		r.then().statusCode(200).header("Link", notNullValue());
 		return r;
 	}
 
 	private Response openCollection(Response api, String rel) {
 
 		// 1) HATEOAS von /api (DoD)
-		String href = (api != null)
-				? api.path("links.find { it.rel == '" + rel + "' }.href")
-				: null;
+		String href = null;
+		if (api != null) {
+			String linkHeader = api.getHeader("Link");
+			if (linkHeader != null) {
+				List<Map<String, Object>> links = parseLinksFromHeader(linkHeader);
+				for (Map<String, Object> link : links) {
+					if (rel.equals(link.get("rel"))) {
+						href = (String) link.get("href");
+						break;
+					}
+				}
+			}
+		}
 
 		if (href != null) {
 			return given().when().get(href).then().statusCode(200).extract().response();
@@ -148,13 +180,31 @@ public class EndToEndHypermediaIT {
 		Response users = given().when().get("/api/users").then().statusCode(200).extract().response();
 
 		// 2a) Wenn die user-collection Links zu anderen Collections hat -> nehmen
-		href = users.path("links.find { it.rel == '" + rel + "' }.href");
+		String usersLinkHeader = users.getHeader("Link");
+		if (usersLinkHeader != null) {
+			List<Map<String, Object>> links = parseLinksFromHeader(usersLinkHeader);
+			for (Map<String, Object> link : links) {
+				if (rel.equals(link.get("rel"))) {
+					href = (String) link.get("href");
+					break;
+				}
+			}
+		}
 		if (href != null) {
 			return given().when().get(href).then().statusCode(200).extract().response();
 		}
 
 		// 2b) Wenn nicht: aus self-Link der users-collection ableiten: "/api/users" -> "/api/<rel>"
-		String usersSelf = users.path("links.find { it.rel == 'self' }.href");
+		String usersSelf = null;
+		if (usersLinkHeader != null) {
+			List<Map<String, Object>> links = parseLinksFromHeader(usersLinkHeader);
+			for (Map<String, Object> link : links) {
+				if ("self".equals(link.get("rel"))) {
+					usersSelf = (String) link.get("href");
+					break;
+				}
+			}
+		}
 		if (usersSelf == null) {
 			// notfalls direkt /api/users
 			usersSelf = "/api/users";
@@ -184,7 +234,7 @@ public class EndToEndHypermediaIT {
 				"email", "e2e_user@example.com",
 				"password", "password123"
 		));
-		created.then().statusCode(201).body("links", notNullValue());
+		created.then().statusCode(201).header("Link", notNullValue());
 
 		assertLink(created, "self", "GET", "self");
 		assertLink(created, "update", "PUT", "update");
@@ -281,13 +331,13 @@ public class EndToEndHypermediaIT {
 
 		// add tag via link
 		Response addTagRes = POST(taskAddTagHref, Map.of("tagId", tagId));
-		addTagRes.then().statusCode(201).body("links", notNullValue());
+		addTagRes.then().statusCode(201).header("Link", notNullValue());
 
 		// list tags via link
 		Response listedTags = GET(taskTagsHref);
 		listedTags.then().statusCode(200)
 				.body("data", notNullValue())
-				.body("links", notNullValue());
+				.header("Link", notNullValue());
 
 		// progress states via link
 		PATCH(taskUpdateStateHref, Map.of("state", "IN_PROGRESS"))
@@ -408,13 +458,16 @@ public class EndToEndHypermediaIT {
 		// Falls /api nicht alle Collection-Links liefert (aktueller Stand),
 // bootstrappen wir via /api/users, aber Start bleibt /api (DoD).
 		Response bootstrap = root;
-		List<Map<String, Object>> rootLinks = root.jsonPath().getList("links");
-		if (rootLinks == null || rootLinks.isEmpty()) {
+		String rootLinkHeader = root.getHeader("Link");
+		List<Map<String, Object>> rootLinks = (rootLinkHeader != null)
+				? parseLinksFromHeader(rootLinkHeader)
+				: List.of();
+		if (rootLinks.isEmpty()) {
 			bootstrap = GET("/api/users");
 		}
 
 // optional: nur prüfen, dass überhaupt LINKS vorhanden sind
-		bootstrap.then().body("links", notNullValue());
+		bootstrap.then().header("Link", notNullValue());
 
 
 		// BFS through GET links only (skip templated links)
@@ -433,8 +486,11 @@ public class EndToEndHypermediaIT {
 			Response r = GET(url);
 			r.then().statusCode(anyOf(is(200), is(204)));
 
-			List<Map<String, Object>> links = r.jsonPath().getList("links");
-			if (links == null) {
+			String linkHeader = r.getHeader("Link");
+			List<Map<String, Object>> links = (linkHeader != null)
+					? parseLinksFromHeader(linkHeader)
+					: null;
+			if (links == null || links.isEmpty()) {
 				seen++;
 				continue;
 			}
