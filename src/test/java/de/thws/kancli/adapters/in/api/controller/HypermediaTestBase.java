@@ -60,7 +60,7 @@ public abstract class HypermediaTestBase {
 			if (hrefMatcher.find()) link.put("href", hrefMatcher.group(1));
 			Matcher relMatcher = Pattern.compile("rel=\"([^\"]+)\"").matcher(part);
 			if (relMatcher.find()) link.put("rel", relMatcher.group(1));
-			Matcher typeMatcher = Pattern.compile("type=\"([^\"]+)\"").matcher(part);
+			Matcher typeMatcher = Pattern.compile("method=\"([^\"]+)\"").matcher(part);
 			if (typeMatcher.find()) link.put("method", typeMatcher.group(1));
 			result.add(link);
 		}

@@ -16,7 +16,7 @@ class LinkBuilderTest {
 
 		String header = LinkBuilder.toLinkHeader(link);
 
-		assertEquals("</api/resource/1>; rel=\"self\"; type=\"GET\"; title=\"Self\"", header);
+		assertEquals("</api/resource/1>; rel=\"self\"; type=\"application/json\"; method=\"GET\"; title=\"Self\"", header);
 	}
 
 	@Test
@@ -25,7 +25,7 @@ class LinkBuilderTest {
 
 		String header = LinkBuilder.toLinkHeader(link);
 
-		assertEquals("</api/resources>; rel=\"create\"; type=\"POST\"; title=\"Create Resource\"", header);
+		assertEquals("</api/resources>; rel=\"create\"; type=\"application/json\"; method=\"POST\"; title=\"Create Resource\"", header);
 	}
 
 	@Test
@@ -34,7 +34,7 @@ class LinkBuilderTest {
 
 		String header = LinkBuilder.toLinkHeader(link);
 
-		assertEquals("</api/resource/1>; rel=\"update\"; type=\"PUT\"; title=\"Update Resource\"", header);
+		assertEquals("</api/resource/1>; rel=\"update\"; type=\"application/json\"; method=\"PUT\"; title=\"Update Resource\"", header);
 	}
 
 	@Test
@@ -43,7 +43,7 @@ class LinkBuilderTest {
 
 		String header = LinkBuilder.toLinkHeader(link);
 
-		assertEquals("</api/resource/1>; rel=\"delete\"; type=\"DELETE\"; title=\"Delete Resource\"", header);
+		assertEquals("</api/resource/1>; rel=\"delete\"; type=\"application/json\"; method=\"DELETE\"; title=\"Delete Resource\"", header);
 	}
 
 	@Test
@@ -52,7 +52,7 @@ class LinkBuilderTest {
 
 		String header = LinkBuilder.toLinkHeader(link);
 
-		assertEquals("</api/task/1/state>; rel=\"update-state\"; type=\"PATCH\"; title=\"Update State\"", header);
+		assertEquals("</api/task/1/state>; rel=\"update-state\"; type=\"application/json\"; method=\"PATCH\"; title=\"Update State\"", header);
 	}
 
 	@Test
@@ -65,8 +65,8 @@ class LinkBuilderTest {
 		String header = LinkBuilder.toLinkHeader(links);
 
 		assertEquals(
-				"</api/resource/1>; rel=\"self\"; type=\"GET\"; title=\"Self\", " +
-				"</api/resource/1>; rel=\"edit\"; type=\"PUT\"; title=\"Edit\"",
+				"</api/resource/1>; rel=\"self\"; type=\"application/json\"; method=\"GET\"; title=\"Self\", " +
+				"</api/resource/1>; rel=\"edit\"; type=\"application/json\"; method=\"PUT\"; title=\"Edit\"",
 				header
 		);
 	}

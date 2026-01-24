@@ -89,7 +89,7 @@ public record LinkBuilder(UriInfo uriInfo) {
 	}
 
 	public static String toLinkHeader(Link link) {
-		return String.format("<%s>; rel=\"%s\"; type=\"%s\"; title=\"%s\"",
+		return String.format("<%s>; rel=\"%s\"; type=\"application/json\"; method=\"%s\"; title=\"%s\"",
 				link.href(), link.rel(), link.method().name(), link.title());
 	}
 
